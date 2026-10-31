@@ -68,8 +68,8 @@ button:disabled { cursor: not-allowed; }
 
 /* 里程碑 */
 .milestone { position: relative; height: 80px; margin: 6px 18px 0; }
-/* 进度条固定在顶部 11px 处（圆点 22px 高，圆点顶边 = top:0，圆点中心 = top:11px） */
-.ms-bar { position: absolute; top: 11px; left: 0; right: 0; height: 10px; background: #FFE3CC; border-radius: 6px; overflow: hidden; }
+/* 条带中心 = 6 + 5 = 11px，与圆点中心（22px/2 = 11px）对齐 */
+.ms-bar { position: absolute; top: 6px; left: 0; right: 0; height: 10px; background: #FFE3CC; border-radius: 6px; overflow: hidden; }
 .ms-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--orange2), var(--orange)); }
 /* 节点：top:0 让圆点顶边与进度条中心对齐 */
 .ms-node { position: absolute; top: 0; transform: translateX(-50%); text-align: center; font-size: 11px; width: 70px; }
