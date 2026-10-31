@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>超级鸡马 · 给好友挖个坑</title>
+  <meta name="description" content="《超级鸡马》快爆专属活动：搭一个坑，看好友能不能过。预约领复仇道具。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- ───────── 首页 ───────── -->
+    <section class="screen active" id="screen-home" aria-label="活动首页">
+      <header class="kv">
+        <img class="kv-bg" src="assets/img/kv.webp" alt="">
+        <img class="kv-logo" src="assets/img/logo.webp" alt="小鸡与小马 超级派对">
+        <p class="kv-slogan">搭个坑，赌好友过不去</p>
+        <button class="kv-rule" data-action="rules">规则</button>
+        <button class="kv-mine" data-action="mine">我的奖励</button>
+        <p class="kv-count">已有 <b id="join-count">0</b> 人参与挖坑</p>
+      </header>
+
+      <div class="card reserve-card">
+        <div class="reserve-info">
+          <h2>预约《超级鸡马》</h2>
+          <p>预约即得 <b>20 坑分</b> + 第 4 个陷阱位 + 专属陷阱【炸弹】</p>
+        </div>
+        <button class="btn btn-main" id="btn-reserve" data-action="reserve">立即预约</button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">全服预约里程碑 <small>当前 <b id="global-reserve">0</b> 人预约</small></h3>
+        <div class="milestone" id="milestone"></div>
+      </div>
+
+      <div class="card dig-card">
+        <h3 class="card-title">给好友挖个坑 <small>自己能过，好友才能挑战</small></h3>
+        <div class="dig-stats">
+          <div><b id="stat-levels">0</b><span>我挖的坑</span></div>
+          <div><b id="stat-victims">0</b><span>坑死好友</span></div>
+          <div><b id="stat-points" class="hl">0</b><span>可用坑分</span></div>
+        </div>
+        <button class="btn btn-main btn-big" data-action="startDig">开始挖坑</button>
+        <button class="btn btn-ghost" data-action="myLevels">查看我的坑 · 战报</button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">每日任务 <small>完成得坑分</small></h3>
+        <ul class="task-list" id="task-list"></ul>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">坑分商店 <small>消耗坑分兑换好礼</small></h3>
+        <div class="shop" id="shop"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">派对抽奖 <small>10 坑分 / 次</small></h3>
+        <div class="lottery" id="lottery"></div>
+        <button class="btn btn-main" data-action="draw">抽一次</button>
+        <div class="ticker" id="ticker" aria-live="polite"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">派对房 · 3 人组队 <small>满员参与锦鲤抽奖</small></h3>
+        <div class="team" id="team"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">坑王榜 <small>按坑死好友人数排名</small></h3>
+        <ol class="rank" id="rank"></ol>
+      </div>
+
+      <footer class="foot">活动最终解释权归好游快爆所有 · 原型演示，数据均为模拟</footer>
+    </section>
+
+    <!-- ───────── 选角色 ───────── -->
+    <section class="screen" id="screen-char" aria-label="选择角色">
+      <div class="topbar"><button class="back" data-action="home" aria-label="返回">‹</button><h2>选择你的动物</h2></div>
+      <div class="char-stage"><canvas id="char-canvas" width="300" height="220" aria-hidden="true"></canvas><p id="char-name">小鸡</p></div>
+      <div class="char-grid" id="char-grid" role="radiogroup" aria-label="角色"></div>
+      <button class="btn btn-main btn-big" id="btn-char-ok">就它了</button>
+    </section>
+
+    <!-- ───────── 搭坑编辑器 ───────── -->
+    <section class="screen" id="screen-editor" aria-label="搭坑编辑器">
+      <div class="topbar"><button class="back" data-action="home" aria-label="返回">‹</button><h2 id="editor-title">挖坑中</h2></div>
+      <p class="tip" id="editor-tip">选一个陷阱，点关卡里的格子放下去。再点一次已放的陷阱可以移除。</p>
+      <div class="canvas-wrap"><canvas id="editor-canvas" width="750" height="1000"></canvas></div>
+      <div class="toolbox" id="toolbox"></div>
+      <div class="row">
+        <button class="btn btn-ghost" id="btn-reroll">重抽道具（<span id="reroll-left">1</span>）</button>
+        <button class="btn btn-ghost" id="btn-flip">弩箭换方向</button>
+        <button class="btn btn-main" id="btn-test">试玩自测</button>
+      </div>
+    </section>
+
+    <!-- ───────── 闯关 ───────── -->
+    <section class="screen" id="screen-play" aria-label="闯关">
+      <div class="topbar"><button class="back" data-action="quitPlay" aria-label="退出">‹</button><h2 id="play-title">闯关</h2></div>
+      <p class="tip" id="play-tip"></p>
+      <div class="canvas-wrap"><canvas id="game-canvas" width="750" height="1000"></canvas></div>
+      <div class="pad">
+        <button class="pad-btn" id="pad-left" aria-label="向左">◀</button>
+        <button class="pad-btn" id="pad-right" aria-label="向右">▶</button>
+        <button class="pad-btn pad-jump" id="pad-jump" aria-label="跳跃">跳</button>
+      </div>
+      <p class="tip small">电脑端：← → 移动，空格 / ↑ 跳跃</p>
+    </section>
+
+    <!-- ───────── 好友落地页 ───────── -->
+    <section class="screen" id="screen-challenge" aria-label="好友挑战">
+      <header class="kv kv-small">
+        <img class="kv-bg" src="assets/img/poster_bg.webp" alt="">
+        <img class="kv-logo" src="assets/img/logo.webp" alt="小鸡与小马 超级派对">
+      </header>
+      <div class="card challenge-card">
+        <canvas id="challenge-avatar" width="160" height="140" aria-hidden="true"></canvas>
+        <h2><b id="ch-author">XX</b> 给你挖了个坑</h2>
+        <p class="taunt" id="ch-taunt"></p>
+        <p class="sub">埋了 <b id="ch-traps">0</b> 个陷阱 · 已坑死 <b id="ch-victims">0</b> 人</p>
+        <div class="env-bar" id="env-bar"></div>
+        <button class="btn btn-main btn-big" id="btn-accept">接受挑战</button>
+        <button class="btn btn-ghost" data-action="home">先去活动页看看</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 弹窗容器 -->
+  <div class="mask" id="mask" hidden>
+    <div class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <button class="dlg-close" data-action="closeDialog" aria-label="关闭">×</button>
+      <h3 id="dlg-title"></h3>
+      <div id="dlg-body"></div>
+      <div class="dlg-btns" id="dlg-btns"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 演示控制条：模拟登录 / 快爆内外 / 重置数据 -->
+  <div class="demo-bar" id="demo-bar">
+    <span>原型演示</span>
+    <button data-action="demoLogin" id="demo-login">未登录</button>
+    <button data-action="demoEnv" id="demo-env">快爆内</button>
+    <button data-action="demoReset">重置</button>
+  </div>
+
+  <script src="assets/manifest.js"></script>
+  <script src="game.js"></script>
+  <script src="store.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
