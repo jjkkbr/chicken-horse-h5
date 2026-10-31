@@ -184,6 +184,7 @@
       ctx.traps = [];
       ctx.toolbox = S.rollToolbox().map(type => ({ type, used: false }));
       ctx.selected = ctx.toolbox.findIndex(x => !x.used);
+      G.setMap(G.randomSeed());   // 每次新挖坑随机一张地图
     }
     $('#editor-title').textContent = ctx.revengeTo ? `反坑 @${ctx.revengeTo}` : '挖坑中';
     renderToolbox();
@@ -254,6 +255,7 @@
     const level = isTest ? { traps: ctx.traps } : ctx.challenge;
     $('#play-title').textContent = isTest ? '自测：自己先过一遍' : `挑战 @${ctx.challenge.author} 的坑`;
     $('#play-tip').textContent = isTest ? '通关才能发布，原作规则：你的坑得你自己能过。' : ctx.challenge.taunt || '冲鸭！';
+    if (!isTest) G.setMap(ctx.challenge.map);   // 挑战用出题人的地图
     show('play');
     const cv = $('#game-canvas');
     ctx.game = new G.Game(cv, {
@@ -356,7 +358,7 @@
   }
 
   function publish() {
-    const { level, pts } = S.publishLevel(ctx.charId, ctx.traps.map(t => ({ ...t })));
+    const { level, pts } = S.publishLevel(ctx.charId, ctx.traps.map(t => ({ ...t })), G.BASE_LEVEL.map);
     if (ctx.revengeTo) level.taunt = `@${ctx.revengeTo} 你坑我，我坑回来！`;
     S.save();
     ctx.revengeTo = null;
@@ -593,6 +595,17 @@
     ctx.selected = 0;
     renderToolbox();
     toast('道具盒已重抽');
+  });
+  $('#btn-map').addEventListener('click', () => {
+    // 换地图后旧位置可能落在新平台或起终点上，已放的陷阱全部退回道具栏
+    const hadTraps = ctx.traps.length > 0;
+    ctx.traps = [];
+    ctx.toolbox.forEach(it => { it.used = false; });
+    ctx.selected = 0;
+    G.setMap(G.randomSeed());
+    ghost = null;
+    renderToolbox();
+    toast(hadTraps ? '已换新地图，陷阱已退回道具栏' : '已换一张新地图');
   });
   $('#btn-flip').addEventListener('click', () => {
     ctx.flipDir *= -1;

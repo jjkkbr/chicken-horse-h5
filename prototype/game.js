@@ -24,8 +24,8 @@
   };
   const TRAP_TYPES = Object.keys(TRAP_DEFS);
 
-  // 基础关卡：台阶最大落差 90px，跳高 136px，保证空关卡可通关
-  const BASE_LEVEL = {
+  // 经典关卡（地图 0）：台阶最大落差 90px，跳高 136px，保证空关卡可通关
+  const CLASSIC_LEVEL = {
     bg: 'sky',
     platforms: [
       { x: 0,   y: GROUND_Y, w: LV_W, h: LV_H - GROUND_Y },
@@ -40,6 +40,69 @@
     start: { x: 60, y: GROUND_Y },
     flag: { x: 680, y: 290 },
   };
+  // 当前地图：编辑器、闯关、放置校验都读它；setMap 原地替换内容
+  const BASE_LEVEL = { map: 0, bg: '', platforms: [], start: null, flag: null };
+  const BG_KEYS = ['sky', 'farm', 'sunset', 'night'];
+  const MAX_SEED = 999999;
+
+  // 可复现随机数（同一个种子在任何设备上生成同一张地图）
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // 按种子生成一张保证可通关的地图：
+  // 逐级向上，每级升高 96~104px（低于跳高 136px），相邻平台水平间隔 30~80px（小于最大跳远），
+  // 相邻平台水平不重叠；隔一级的平台相距 ≥192px，就算在头顶也不会顶头挡住起跳。
+  function generateLevel(seed) {
+    const rnd = mulberry32(seed);
+    const rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+    const fromRight = rnd() < 0.5;
+    const start = { x: fromRight ? LV_W - 60 : 60, y: GROUND_Y };
+    const platforms = [{ x: 0, y: GROUND_Y, w: LV_W, h: LV_H - GROUND_Y }];
+
+    let dir = fromRight ? -1 : 1;
+    let w = rint(130, 160);
+    let x = fromRight ? LV_W - rint(150, 260) - w : rint(150, 260);
+    let y = GROUND_Y - rint(96, 104);
+    platforms.push({ x, y, w, h: 18 });
+
+    while (y > 330) {
+      const nw = rint(120, 170);
+      const gap = rint(30, 80);
+      if (rnd() < 0.25) dir = -dir;               // 偶尔折返，路线更多变
+      let nx = dir > 0 ? x + w + gap : x - gap - nw;
+      if (nx < 10 || nx + nw > LV_W - 10) {       // 碰到边缘就折返
+        dir = -dir;
+        nx = dir > 0 ? x + w + gap : x - gap - nw;
+      }
+      nx = Math.max(10, Math.min(LV_W - 10 - nw, nx));
+      x = nx; w = nw; y -= rint(96, 104);
+      platforms.push({ x, y, w, h: 18 });
+    }
+    const last = platforms[platforms.length - 1];
+    const flag = { x: Math.min(LV_W - 50, Math.round(last.x + last.w / 2)), y: last.y };
+    return { bg: BG_KEYS[rint(0, BG_KEYS.length - 1)], platforms, start, flag };
+  }
+
+  const normSeed = s => (Number.isInteger(s) && s > 0 && s <= MAX_SEED ? s : 0);
+  // 切换当前地图；0 为经典地图
+  function setMap(seed) {
+    const m = normSeed(seed);
+    const lv = m ? generateLevel(m) : CLASSIC_LEVEL;
+    BASE_LEVEL.map = m;
+    BASE_LEVEL.bg = lv.bg;
+    BASE_LEVEL.platforms = lv.platforms.map(p => ({ ...p }));
+    BASE_LEVEL.start = { ...lv.start };
+    BASE_LEVEL.flag = { ...lv.flag };
+    return m;
+  }
+  const randomSeed = () => 1 + Math.floor(Math.random() * MAX_SEED);
+  setMap(0);
 
   // ─── 工具函数 ──────────────────────────────────────────
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -67,10 +130,10 @@
   const snap = v => Math.round(v / GRID) * GRID;
 
   // ─── 关卡编码（放进分享链接） ───────────────────────────
-  // 结构：{ a: 作者昵称, u: 作者uid, c: 出题角色, id: 关卡id, t: [[类型序号, x, y, 方向]] }
+  // 结构：{ a: 作者昵称, u: 作者uid, c: 出题角色, id: 关卡id, m: 地图种子, t: [[类型序号, x, y, 方向]] }
   function encodeLevel(level) {
     const data = {
-      a: level.author, u: level.uid, c: level.charId, id: level.id,
+      a: level.author, u: level.uid, c: level.charId, id: level.id, m: normSeed(level.map),
       t: level.traps.map(t => [TRAP_TYPES.indexOf(t.type), t.x, t.y, t.dir || 1]),
     };
     const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(data))));
@@ -82,13 +145,15 @@
       while (b64.length % 4) b64 += '=';
       const d = JSON.parse(decodeURIComponent(escape(atob(b64))));
       if (!Array.isArray(d.t) || d.t.length > 8) return null;
+      // 先切到出题人的地图，陷阱位置校验依赖地图的起点和终点
+      const map = setMap(d.m);
       const traps = d.t
         .filter(x => Array.isArray(x) && TRAP_TYPES[x[0]] && Number.isFinite(x[1]) && Number.isFinite(x[2]))
         .map(x => ({ type: TRAP_TYPES[x[0]], x: x[1], y: x[2], dir: x[3] === -1 ? -1 : 1 }))
         .filter(t => canPlace(t.x, t.y));
       return {
         author: String(d.a || '神秘坑友').slice(0, 12),
-        uid: String(d.u || ''), charId: String(d.c || 'chicken'), id: String(d.id || ''), traps,
+        uid: String(d.u || ''), charId: String(d.c || 'chicken'), id: String(d.id || ''), map, traps,
       };
     } catch (e) {
       return null;
@@ -503,5 +568,6 @@
   global.CHM_GAME = {
     Game, TRAP_DEFS, TRAP_TYPES, BASE_LEVEL, LV_W, LV_H, GRID, GROUND_Y,
     encodeLevel, decodeLevel, canPlace, snap, drawEditor, drawChar, charInfo, img, preloadAll,
+    setMap, randomSeed, generateLevel,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -140,10 +140,10 @@
     useReroll() { s.rerollUsed += 1; save(); },
     rerollLeft: () => Math.max(0, 1 - s.rerollUsed),
 
-    publishLevel(charId, traps) {
+    publishLevel(charId, traps, map) {
       const id = 'L' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       const level = {
-        id, charId, traps, author: s.nick, uid: s.uid, created: Date.now(),
+        id, charId, traps, map: map || 0, author: s.nick, uid: s.uid, created: Date.now(),
         taunt: TAUNTS[Math.floor(Math.random() * TAUNTS.length)],
       };
       s.levels.unshift(level);
