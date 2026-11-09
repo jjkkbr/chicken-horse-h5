@@ -205,9 +205,9 @@
     let html = ctx.toolbox.map((it, i) => {
       const d = G.TRAP_DEFS[it.type];
       return `<button class="tool ${i === ctx.selected ? 'on' : ''} ${it.used ? 'used' : ''}" data-tool="${i}" ${it.used ? 'disabled' : ''} aria-pressed="${i === ctx.selected}">
-        <span>${d.icon}</span>${d.label}${it.type === 'bomb' ? '<em>预约专属</em>' : ''}</button>`;
+        <span>${d.icon}</span>${d.label}${it.type === 'bomb' ? '<em>分享专属</em>' : ''}</button>`;
     }).join('');
-    if (!s.reserved) html += `<button class="tool locked" data-action="lockedSlot"><span>🔒</span>第 4 格<em>预约解锁</em></button>`;
+    if (!s.shared) html += `<button class="tool locked" data-action="lockedSlot"><span>🔒</span>第 4 格<em>分享解锁</em></button>`;
     $('#toolbox').innerHTML = html;
     $('#reroll-left').textContent = S.rerollLeft();
     $('#btn-reroll').disabled = !S.canReroll() || ctx.traps.length > 0;
@@ -321,10 +321,8 @@
     const lose = kind === 'lose';
     dialog(lose ? '惨状卡已生成' : '战绩卡已生成', `<div class="result ${kind}">${charCanvasTag(lose ? 'die' : 'win')}</div>
       <p class="big">${lose ? `我被 @${esc(ctx.challenge.author)} 坑死了 <b>${deaths}</b> 次` : `死了 ${deaths} 次，我还是过了 @${esc(ctx.challenge.author)} 的坑`}</p>
-      <p class="muted">${lose ? '越惨越好笑，发给朋友一起被坑？' : '谁还敢来坑我？'}</p>
-      ${!s.reserved ? `<p class="hl">预约《超级鸡马》领【炸弹】，回去报仇</p>` : ''}`, [
+      <p class="muted">${lose ? '越惨越好笑，发给朋友一起被坑？' : '谁还敢来坑我？'}</p>`, [
       { text: '分享卡片', onClick: () => needLogin(() => needApp(() => sharePanel(location.href, '惨状卡'))) },
-      ...(!s.reserved ? [{ text: '预约复仇', cls: 'btn-ghost', onClick: () => doReserve() }] : []),
       { text: '再来一次', cls: 'btn-ghost', onClick: () => startGame('challenge') },
     ]);
     playResultAnim(lose ? 'die' : 'win');
@@ -408,6 +406,14 @@
       const pts = S.share();
       closeDialog();
       toast(`已分享${what}${pts ? `，+${pts} 坑分` : ''}`);
+      // 分享后立即解锁第4陷阱位
+      if (ctx.game && ctx.mode === 'dig') {
+        $('#play-tip').textContent = '分享成功！下次挖坑解锁炸弹';
+      } else if ($('#screen-editor').classList.contains('active')) {
+        ctx.toolbox.push({ type: 'bomb', used: false });
+        renderToolbox();
+        toast('已解锁第 4 个陷阱位 + 炸弹');
+      }
     }));
   }
 
@@ -452,12 +458,8 @@
     needLogin(() => needApp(() => {
       const pts = S.reserve();
       renderHome();
-      if (ctx.game) $('#play-tip').textContent = '预约成功！下次挖坑解锁炸弹';
-      if ($('#screen-editor').classList.contains('active')) {
-        ctx.toolbox.push({ type: 'bomb', used: false });
-        renderToolbox();
-      }
-      dialog('预约成功 🎉', `<p>+${pts} 坑分，已解锁第 4 个陷阱位和专属陷阱【炸弹】。</p><p class="muted">上线后将通过快爆消息提醒你领取游戏礼包。</p>`, [{ text: '去挖坑', onClick: () => { if (!ctx.game && !$('#screen-editor').classList.contains('active')) act('startDig'); } }, { text: '好的', cls: 'btn-ghost' }]);
+      if (ctx.game) $('#play-tip').textContent = '预约成功！';
+      dialog('预约成功 🎉', `<p>+${pts} 坑分，已解锁专属陷阱【炸弹】。</p><p class="muted">上线后将通过快爆消息提醒你领取游戏礼包。</p>`, [{ text: '去挖坑', onClick: () => { if (!ctx.game && !$('#screen-editor').classList.contains('active')) act('startDig'); } }, { text: '好的', cls: 'btn-ghost' }]);
     }));
   }
 
@@ -481,7 +483,7 @@
   function rules() {
     dialog('活动规则', `<ol class="rules">
       <li>活动时间：游戏上线前 14 天至上线当日（具体以页面公告为准）。</li>
-      <li>挖坑：从道具盒抽 3 个陷阱放入关卡，自测通关后才能发布；预约用户额外获得第 4 个陷阱位与【炸弹】。</li>
+      <li>挖坑：从道具盒抽 3 个陷阱放入关卡，自测通关后才能发布；分享用户额外获得第 4 个陷阱位与【炸弹】。</li>
       <li>坑分：预约 +20、发布 +5（每日 3 次）、分享 +2（每日 3 次）、坑死好友 +3（同一好友只计一次，每日 10 人）、通关好友的坑 +5（每日 5 次）、组队成功 +10。</li>
       <li>坑分可在商店兑换或参与抽奖，实物奖励需填写收货地址，CDK 于游戏上线后发放。</li>
       <li>严禁使用模拟器、分身、虚拟号码等方式刷分，一经发现取消资格。</li>
@@ -529,7 +531,7 @@
         renderHome();
         dialog('恭喜获得', `<div class="prize-big">${r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: () => act('draw') }, { text: '收下了', cls: 'btn-ghost' }]);
       })); break;
-      case 'lockedSlot': dialog('第 4 个陷阱位', '<p>预约《超级鸡马》即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '立即预约', onClick: doReserve }, { text: '先不了', cls: 'btn-ghost' }]); break;
+      case 'lockedSlot': dialog('第 4 个陷阱位', '<p>分享坑友链接或惨状卡片即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '知道了', cls: 'btn-ghost' }]); break;
       case 'quitPlay': {
         if (ctx.mode === 'test') { stopGame(); openEditor(false); }
         else if (ctx.game && ctx.game.deaths > 0) giveUp();

@@ -59,6 +59,7 @@
       loggedIn: false,
       inApp: true,
       reserved: false,
+      shared: false,          // 是否分享过（解锁第4陷阱位）
       points: 0,
       pointsLog: [],          // {title, delta, time}
       day: today(),
@@ -123,7 +124,7 @@
     globalReserve: () => s.globalReserveBase,
     joinCount: () => s.joinBase + s.levels.length,
 
-    // 道具盒：必含 1 个弩箭 + 2 个随机（不含炸弹），预约用户额外 1 格固定给炸弹
+    // 道具盒：必含 1 个弩箭 + 2 个随机（不含炸弹），分享用户额外 1 格固定给炸弹
     rollToolbox() {
       const rest = ['saw', 'saw', 'spring', 'board', 'honey'];
       const box = ['arrow'];
@@ -133,7 +134,7 @@
         const j = Math.floor(Math.random() * (i + 1));
         [box[i], box[j]] = [box[j], box[i]];
       }
-      if (s.reserved) box.push('bomb');
+      if (s.shared) box.push('bomb');
       return box;
     },
     canReroll: () => s.rerollUsed < 1,
@@ -176,7 +177,14 @@
     levelStat: id => s.levelStats[id] || { plays: 0, deaths: 0, victims: [], clears: 0 },
     totalVictims: () => Object.values(s.levelStats).reduce((n, x) => n + x.victims.length, 0),
 
-    share() { return completeTask('share'); },
+    share() { 
+      const pts = completeTask('share');
+      if (!s.shared) {
+        s.shared = true;
+        save();
+      }
+      return pts;
+    },
     taskProgress: id => s.taskDone[id] || 0,
 
     // 商店兑换：返回 {ok, msg}
