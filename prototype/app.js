@@ -506,7 +506,21 @@
       case 'rules': rules(); break;
       case 'mine': mine(); break;
       case 'reserve': doReserve(); break;
-      case 'startDig': closeDialog(); needLogin(() => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); }); break;
+      case 'startDig': 
+        closeDialog(); 
+        needLogin(() => {
+          dialog('开始挖坑', `<p>选择你的挖坑方式：</p>`, [
+            { text: '自己创建关卡', onClick: () => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); } },
+            { text: '挑战别人的关卡', cls: 'btn-ghost', onClick: () => { 
+              const allLevels = S.get().levels;
+              if (!allLevels.length) return dialog('暂无关卡', '<p>还没有其他人发布的关卡，先自己创建一个吧！</p>', [{ text: '知道了' }]);
+              // 随机选一个关卡
+              const level = allLevels[Math.floor(Math.random() * allLevels.length)];
+              openChallenge(level);
+            }},
+          ]);
+        }); 
+        break;
       case 'myLevels': needLogin(myLevels); break;
       case 'share': needLogin(() => { const l = S.get().levels[0]; l ? posterDialog(l, levelUrl(l)) : toast('先发布一个坑再分享'); }); break;
       case 'demoFriend': {
