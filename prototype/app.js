@@ -606,7 +606,10 @@
     if (playlib) {
       const lib = S.getLevelLibrary();
       const level = lib[+playlib.dataset.playlib];
-      if (level) openChallenge(level);
+      if (level) {
+        closeDialog();
+        openChallenge(level);
+      }
     }
   });
 
