@@ -506,6 +506,16 @@
       case 'rules': rules(); break;
       case 'mine': mine(); break;
       case 'reserve': doReserve(); break;
+      case 'createLevel': closeDialog(); needLogin(() => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); }); break;
+      case 'playLevelLib': closeDialog(); needLogin(() => {
+        const lib = S.getLevelLibrary();
+        if (!lib.length) return dialog('地图库为空', '<p>地图库正在建设中，敬请期待！</p>', [{ text: '知道了' }]);
+        // 展示地图库列表
+        const rows = lib.map((lv, i) => `<li>
+          <div><b>${lv.author}${lv.official ? ' 🏅' : ''}</b><span>${lv.taunt}</span></div>
+          <button class="btn btn-sm btn-main" data-playlib="${i}">挑战</button></li>`).join('');
+        dialog('地图库', `<p>从官方和玩家精选关卡中挑选一个挑战：</p><ul class="lv-list">${rows}</ul>`, [{ text: '关闭', cls: 'btn-ghost' }]);
+      }); break;
       case 'startDig': 
         closeDialog(); 
         needLogin(() => {
@@ -592,6 +602,12 @@
     }
     const tool = e.target.closest('[data-tool]');
     if (tool) { ctx.selected = +tool.dataset.tool; renderToolbox(); }
+    const playlib = e.target.closest('[data-playlib]');
+    if (playlib) {
+      const lib = S.getLevelLibrary();
+      const level = lib[+playlib.dataset.playlib];
+      if (level) openChallenge(level);
+    }
   });
 
   $('#mask').addEventListener('click', e => { if (e.target.id === 'mask') closeDialog(); });

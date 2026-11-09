@@ -83,6 +83,8 @@ button:disabled { cursor: not-allowed; }
 .dig-stats { display: flex; justify-content: space-around; text-align: center; margin-bottom: 14px; }
 .dig-stats b { display: block; font-size: 24px; }
 .dig-stats span { font-size: 12px; color: var(--muted); }
+.dig-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 12px; }
+.dig-actions .btn { margin: 0; }
 
 /* 任务 */
 .task-list { list-style: none; }

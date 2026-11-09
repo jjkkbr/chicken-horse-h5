@@ -49,6 +49,15 @@
     '别怕，弹簧是友善的（大概）',
   ];
 
+  // 预设地图库（官方和玩家优秀关卡）
+  const LEVEL_LIBRARY = [
+    { id: 'lib001', charId: 'chicken', author: '快爆官方', taunt: '新手练习关：热身一下！', traps: [{type:'saw',x:300,y:600,dir:1},{type:'spring',x:450,y:650,dir:1}], map: 0, official: true },
+    { id: 'lib002', charId: 'horse', author: '坑神本神', taunt: '弹跳大师的试炼场', traps: [{type:'spring',x:200,y:500,dir:1},{type:'spring',x:400,y:550,dir:1},{type:'board',x:550,y:600,dir:1}], map: 1, official: false },
+    { id: 'lib003', charId: 'raccoon', author: '锯片收藏家', taunt: '锯片迷宫，小心脚下！', traps: [{type:'saw',x:250,y:650,dir:1},{type:'saw',x:450,y:600,dir:1},{type:'saw',x:350,y:550,dir:1}], map: 2, official: false },
+    { id: 'lib004', charId: 'sheep', author: '快爆官方', taunt: '进阶挑战：混合陷阱', traps: [{type:'arrow',x:300,y:500,dir:1},{type:'honey',x:400,y:650,dir:1},{type:'spring',x:200,y:600,dir:1}], map: 3, official: true },
+    { id: 'lib005', charId: 'bunny', author: '一跳就死', taunt: '高难度：精准跳跃', traps: [{type:'saw',x:280,y:550,dir:1},{type:'board',x:420,y:520,dir:1},{type:'spring',x:350,y:650,dir:1},{type:'arrow',x:500,y:580,dir:-1}], map: 0, official: false },
+  ];
+
   const today = () => new Date().toISOString().slice(0, 10);
   const uid = () => 'u' + Math.random().toString(36).slice(2, 9);
 
@@ -237,6 +246,10 @@
     leaveTeam() { s.team = null; save(); },
 
     randomFriend() { const pool = NICKS.filter(n => n !== s.nick); return pool[Math.floor(Math.random() * pool.length)]; },
+    
+    // 获取地图库
+    getLevelLibrary() { return LEVEL_LIBRARY; },
+    getRandomLibLevel() { return LEVEL_LIBRARY[Math.floor(Math.random() * LEVEL_LIBRARY.length)]; },
 
     rankList() {
       const fake = [['坑神本神', 312], ['锯片收藏家', 287], ['弹簧侠', 240], ['一跳就死', 198], ['河马干饭', 176], ['羊了个羊', 150], ['鸡飞狗跳', 133]]
