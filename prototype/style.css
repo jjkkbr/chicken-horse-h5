@@ -129,7 +129,7 @@ button:disabled { cursor: not-allowed; }
 .rank .no img.crown { width: 100%; height: 100%; object-fit: contain; display: block; }
 .rank .nick { flex: 1; }
 .rank .n { color: var(--orange); font-weight: 700; }
-.foot { text-align: center; color: var(--muted); font-size: 11px; padding: 16px; }
+.foot { text-align: center; color: #b3a396; font-size: 11px; padding: 14px 16px 20px; line-height: 1.6; }
 
 /* 顶栏 */
 .topbar { display: flex; align-items: center; height: 52px; padding: 0 8px; background: #fff; position: sticky; top: 0; z-index: 5; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
@@ -197,8 +197,6 @@ button:disabled { cursor: not-allowed; }
 .share-promo p:nth-child(2) { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
 .share-promo .btn { width: 100%; }
 
-.brand-slogan-lg { font-size: 17px; font-weight: 800; color: var(--orange); letter-spacing: 2px; }
-
 .challenge-card { text-align: center; margin-top: -40px; }
 .challenge-card h2 { font-size: 22px; margin: 4px 0; }
 .challenge-card h2 b { color: var(--orange); }
@@ -252,14 +250,13 @@ button:disabled { cursor: not-allowed; }
 .demo-bar button { background: #444; color: #fff; padding: 6px 10px; border-radius: 6px; min-height: 32px; }
 
 /* 好游快爆底部品宣 */
-.brand-footer { background: linear-gradient(180deg, #FFF7EC 0%, #FFE8D0 100%); padding: 32px 20px 20px; margin: 24px 12px 12px; border-radius: var(--radius); text-align: center; position: relative; z-index: 1; }
-.brand-logo { margin-bottom: 8px; }
-.brand-logo svg { display: inline-block; }
-.brand-slogan { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
-.brand-links { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; font-size: 12px; }
-.brand-links a { color: var(--ink); text-decoration: none; transition: color 0.2s; }
+.brand-footer { background: linear-gradient(180deg, #FFF9F0 0%, #FFEEDA 100%); padding: 26px 20px 22px; margin: 24px 12px 0; border-radius: 16px; text-align: center; position: relative; z-index: 1; }
+.brand-logo-text { font-size: 20px; font-weight: 800; color: var(--orange); letter-spacing: 1px; margin-bottom: 10px; }
+.brand-slogan { font-size: 13px; color: #9b8b7e; margin-bottom: 14px; }
+.brand-links { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
+.brand-links a { color: #5c4a3c; text-decoration: none; transition: color .2s; }
 .brand-links a:hover { color: var(--orange); }
-.brand-links span { color: var(--muted); }
-.brand-copyright { font-size: 11px; color: var(--muted); }
-
+.brand-links span { color: #c9b8a8; }
+.brand-copyright { font-size: 12px; color: #9b8b7e; }
+.brand-disclaimer { text-align: center; font-size: 11px; color: #b3a396; padding: 14px 16px 20px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -537,6 +537,9 @@
         dialog('温馨提示', '<p>您已成功复制挑战地图口令，请前往下载好游快爆，打开后即可前往目标页面完成挑战！</p>', [{ text: '下载好游快爆', onClick: () => toast('跳转应用商店下载（模拟）') }, { text: '关闭', cls: 'btn-ghost' }]);
         break;
       case 'rules': rules(); break;
+      case 'aboutUs': dialog('关于我们', '<p>好游快爆是主打游戏首发的官方正版游戏下载社区平台。我们与众多游戏平台的不同之处在于我们更注重玩家服务。</p><p>我们是一群游戏爱好者，因此深知玩家的需求和期望，并致力于满足这些需求。我们的目标是成为玩家们信赖和最喜欢的游戏平台，为广大游戏爱好者提供优质的服务。</p>', [{ text: '知道了' }]); break;
+      case 'contactUs': dialog('联系我们', '<p>活动相关问题请前往好游快爆 App 内反馈。</p><p class="muted">原型演示：此处为联系方式占位。</p>', [{ text: '知道了' }]); break;
+      case 'userAgreement': dialog('用户协议', '<p>本页面为《超级鸡马》活动原型演示，所有数据均为模拟生成，仅用于交互体验展示。</p><p class="muted">正式上线以实际活动规则为准。</p>', [{ text: '知道了' }]); break;
       case 'mine': mine(); break;
       case 'reserve': doReserve(); break;
       case 'createLevel': closeDialog(); needLogin(() => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); }); break;
@@ -614,7 +617,7 @@
   // ───────────────────── 事件绑定 ─────────────────────
   document.addEventListener('click', e => {
     const a = e.target.closest('[data-action]');
-    if (a) { act(a.dataset.action, a); return; }
+    if (a) { if (a.tagName === 'A') e.preventDefault(); act(a.dataset.action, a); return; }
     const task = e.target.closest('[data-task]');
     if (task) { const t = S.TASKS.find(x => x.id === task.dataset.task); act(t.go); return; }
     const shop = e.target.closest('[data-shop]');
