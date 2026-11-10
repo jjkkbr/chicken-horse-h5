@@ -152,16 +152,28 @@
 
       <!-- 作者信息 -->
       <div class="share-author">
-        <p><b>@<span id="ch-author">XX</span></b> 给你挖了个坑</p>
+        <p class="share-owner"><b>@<span id="ch-author">XX</span></b> 给你挖了个坑</p>
         <p class="taunt" id="ch-taunt"></p>
         <p class="share-sub">埋了 <b id="ch-traps">0</b> 个陷阱 · 已坑死 <b id="ch-victims">0</b> 人</p>
         <div class="env-bar" id="env-bar"></div>
       </div>
 
-      <!-- 活动引导 -->
+      <!-- 活动引导：抽奖 + 坑分商店 -->
       <div class="share-promo">
-        <p>小鸡与小马：超级派对 热身活动已开启</p>
-        <p>前往好游快爆参与赢好礼</p>
+        <p class="share-promo-title">小鸡与小马：超级派对 热身活动已开启</p>
+        <p class="share-promo-sub">前往好游快爆参与赢好礼</p>
+        <div class="share-funs">
+          <button class="share-fun" data-action="openLottery">
+            <span class="share-fun-ico">🎁</span>
+            <b>派对抽奖</b>
+            <span class="share-fun-sub">10 坑分 / 次</span>
+          </button>
+          <button class="share-fun" data-action="openShop">
+            <span class="share-fun-ico">🏪</span>
+            <b>坑分商店</b>
+            <span class="share-fun-sub">消耗坑分兑换好礼</span>
+          </button>
+        </div>
         <button class="btn btn-main" data-action="downloadApp">前往好游快爆</button>
       </div>
 

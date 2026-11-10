@@ -125,7 +125,7 @@
 
     // 抽奖奖池
     $('#lottery').innerHTML = S.PRIZES.map(p => {
-      const pic = p.img ? `<img src="${p.img}" alt="${p.name}" style="width:48px;height:48px;object-fit:contain;border-radius:6px;">` : `<span style="font-size:32px;">${p.icon}</span>`;
+      const pic = p.img ? `<img src="${p.img}" alt="${p.name}">` : `<span>${p.icon}</span>`;
       return `<div class="prize">${pic}<p>${p.name}</p></div>`;
     }).join('');
     $('#ticker').textContent = '🎉 坑神本神 抽中了 10 Q 币　🎉 弹簧侠 抽中了 超级鸡马周边玩偶';
@@ -528,6 +528,44 @@
     });
   }
 
+  // ───────────────────── 抽奖 / 商店弹窗 ─────────────────────
+  // 抽一次：扣分 + 弹结果
+  function doDraw() {
+    const r = S.draw();
+    if (!r.ok) return dialog('坑分不足', `<p>${r.msg}</p><p>去挖坑、分享、通关好友的坑都能赚坑分。</p>`, [{ text: '去赚坑分', onClick: () => act('startDig') }, { text: '知道了', cls: 'btn-ghost' }]);
+    renderHome();
+    dialog('恭喜获得', `<div class="prize-big">${r.prize.img ? `<img src="${r.prize.img}" alt="${r.prize.name}">` : r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: doDraw }, { text: '收下了', cls: 'btn-ghost' }]);
+  }
+
+  // 抽奖奖池弹窗：奖池网格 + 抽一次
+  function lotteryDialog() {
+    const s = S.get();
+    const pool = S.PRIZES.map(p => {
+      const pic = p.img ? `<img src="${p.img}" alt="${p.name}">` : p.icon;
+      return `<div class="prize">${pic}<p>${p.name}</p></div>`;
+    }).join('');
+    dialog('派对抽奖', `<p class="dlg-sub">可用坑分 <b class="hl">${s.points}</b> · 10 坑分 / 次</p>
+      <div class="lottery">${pool}</div>`, [
+      { text: '抽一次', onClick: doDraw },
+      { text: '关闭', cls: 'btn-ghost', keep: true },
+    ]);
+  }
+
+  // 坑分商店弹窗：商品网格 + 兑换
+  function shopDialog() {
+    const s = S.get();
+    const items = S.SHOP.map(it => {
+      const left = S.stockLeft(it.id);
+      const src = it.pic || (it.skin && A.skins[it.skin]) || null;
+      const pic = src ? `<img src="${src}" alt="">` : `<span class="icon">${it.icon}</span>`;
+      const label = left > 0 ? `${it.cost} 坑分兑换` : it.restock ? '补仓中' : '已抢完';
+      return `<div class="shop-item"><div class="pic">${pic}</div><p>${it.name}</p>
+        <button class="btn btn-sm ${left > 0 ? 'btn-lime' : 'btn-done'}" data-shop="${it.id}" ${left > 0 ? '' : 'disabled'}>${label}</button></div>`;
+    }).join('');
+    dialog('坑分商店', `<p class="dlg-sub">可用坑分 <b class="hl">${s.points}</b> · 消耗坑分兑换好礼</p>
+      <div class="shop">${items}</div>`, [{ text: '关闭', cls: 'btn-ghost', keep: true }]);
+  }
+
   // ───────────────────── 动作分发 ─────────────────────
   function act(name, el) {
     switch (name) {
@@ -585,12 +623,9 @@
         break;
       }
       case 'teamLeave': dialog('退出队伍', '<p>确定退出派对房吗？</p>', [{ text: '确定退出', onClick: () => { S.leaveTeam(); renderTeam(); } }, { text: '再想想', cls: 'btn-ghost' }]); break;
-      case 'draw': needLogin(() => needApp(() => {
-        const r = S.draw();
-        if (!r.ok) return dialog('坑分不足', `<p>${r.msg}</p><p>去挖坑、分享、通关好友的坑都能赚坑分。</p>`, [{ text: '去赚坑分', onClick: () => act('startDig') }, { text: '知道了', cls: 'btn-ghost' }]);
-        renderHome();
-        dialog('恭喜获得', `<div class="prize-big">${r.prize.img ? `<img src="${r.prize.img}" alt="${r.prize.name}">` : r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: () => act('draw') }, { text: '收下了', cls: 'btn-ghost' }]);
-      })); break;
+      case 'draw': needLogin(() => needApp(() => { doDraw(); })); break;
+      case 'openLottery': needLogin(() => needApp(() => { lotteryDialog(); })); break;
+      case 'openShop': needLogin(() => needApp(() => { shopDialog(); })); break;
       case 'lockedSlot': dialog('第 4 个陷阱位', '<p>分享坑友链接或惨状卡片即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '知道了', cls: 'btn-ghost' }]); break;
       case 'quitPlay': {
         if (ctx.mode === 'test') { stopGame(); openEditor(false); }
@@ -624,8 +659,12 @@
     if (shop) {
       needLogin(() => needApp(() => {
         const r = S.exchange(shop.dataset.shop);
-        if (r.ok) { renderHome(); toast(r.msg); }
-        else dialog('兑换失败', `<p>${r.msg}</p>`);
+        if (r.ok) {
+          renderHome();
+          toast(r.msg);
+          // 商店弹窗开着时，原地刷新坑分和库存
+          if (!$('#mask').hidden && $('#dlg-title').textContent === '坑分商店') shopDialog();
+        } else dialog('兑换失败', `<p>${r.msg}</p>`);
       }));
       return;
     }
