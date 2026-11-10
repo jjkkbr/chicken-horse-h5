@@ -283,11 +283,28 @@ window.CHM_ASSETS = {
   "night": "assets/bg/night.webp"
  },
  "skins": {
+  "whitehorse": "assets/skins/whitehorse.webp",
+  "count_horse": "assets/skins/count_horse.webp",
+  "unicorn": "assets/skins/unicorn.webp",
+  "bajie": "assets/skins/bajie.webp",
+  "gothic_sheep": "assets/skins/gothic_sheep.webp",
+  "lady_sheep": "assets/skins/lady_sheep.webp",
+  "tangxuanzang": "assets/skins/tangxuanzang.webp",
+  "wanderer": "assets/skins/wanderer.webp",
+  "heavenly_king": "assets/skins/heavenly_king.webp",
+  "wukong": "assets/skins/wukong.webp",
+  "sunflower": "assets/skins/sunflower.webp",
+  "boddhisattva": "assets/skins/boddhisattva.webp",
+  "shaseng": "assets/skins/shaseng.webp",
+  "raccoon_wizard": "assets/skins/raccoon_wizard.webp",
+  "super_raccoon": "assets/skins/super_raccoon.webp",
+  "jade_rabbit": "assets/skins/jade_rabbit.webp",
   "redpanda": "assets/skins/redpanda.webp",
   "robot": "assets/skins/robot.webp",
   "zebra": "assets/skins/zebra.webp",
   "arara": "assets/skins/arara.webp",
   "ram": "assets/skins/ram.webp",
   "mammoth": "assets/skins/mammoth.webp"
- }
+ },
+ "medal": "assets/img/medal.webp"
 };

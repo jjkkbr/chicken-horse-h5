@@ -115,7 +115,9 @@
     // 商店
     $('#shop').innerHTML = S.SHOP.map(it => {
       const left = S.stockLeft(it.id);
-      const pic = it.skin && A.skins[it.skin] ? `<img src="${A.skins[it.skin]}" alt="">` : `<span class="icon">${it.icon}</span>`;
+      // 图片优先级：pic 直接路径 > skin 走 manifest > emoji
+      const src = it.pic || (it.skin && A.skins[it.skin]) || null;
+      const pic = src ? `<img src="${src}" alt="">` : `<span class="icon">${it.icon}</span>`;
       const label = left > 0 ? `${it.cost} 坑分兑换` : it.restock ? '补仓中' : '已抢完';
       return `<div class="shop-item"><div class="pic">${pic}</div><p>${it.name}</p>
         <button class="btn btn-sm ${left > 0 ? 'btn-lime' : 'btn-done'}" data-shop="${it.id}" ${left > 0 ? '' : 'disabled'}>${label}</button></div>`;
@@ -130,8 +132,9 @@
 
     renderTeam();
 
+    const medal = (A.medal || 'assets/img/medal.webp');
     $('#rank').innerHTML = S.rankList().map(r =>
-      `<li class="${r.me ? 'me' : ''}"><span class="no">${r.rank}</span><span class="nick">${esc(r.nick)}</span><span class="n">坑死 ${r.n} 人</span></li>`).join('');
+      `<li class="${r.me ? 'me' : ''}"><span class="no">${r.rank === 1 ? `<img class="crown" src="${medal}" alt="冠军勋章">` : r.rank}</span><span class="nick">${esc(r.nick)}</span><span class="n">坑死 ${r.n} 人</span></li>`).join('');
   }
 
   function renderTeam() {

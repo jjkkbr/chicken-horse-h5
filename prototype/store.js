@@ -15,13 +15,14 @@
     { id: 'team', name: '派对房组队成功', points: 10, limit: 1, daily: false, go: 'team' },
   ];
 
+  // 商店：pic 指定图片（走 CHM_ASSETS.skins 或直接路径），缺省用 icon
   const SHOP = [
-    { id: 'frame', name: '“坑王见习生”头像框', cost: 20, stock: 999, img: null, icon: '🖼️' },
-    { id: 'redpanda', name: '红熊猫换皮壁纸', cost: 30, stock: 200, skin: 'redpanda' },
-    { id: 'robot', name: '机器猴换皮壁纸', cost: 30, stock: 200, skin: 'robot' },
-    { id: 'zebra', name: '斑马换皮壁纸', cost: 30, stock: 0, skin: 'zebra' },
-    { id: 'popcorn', name: '爆米花 ×20', cost: 15, stock: 500, icon: '🍿' },
-    { id: 'medal', name: '限定勋章“互坑达人”', cost: 50, stock: 100, icon: '🏅', restock: true },
+    { id: 'frame', name: '“坑王见习生”头像框', cost: 20, stock: 999, icon: '🖼️', pic: 'assets/img/frame.png' },
+    { id: 'redpanda', name: '超能浣熊换皮壁纸', cost: 30, stock: 200, skin: 'super_raccoon' },
+    { id: 'robot', name: '悟空换皮壁纸', cost: 30, stock: 200, skin: 'wukong' },
+    { id: 'zebra', name: '白马换皮壁纸', cost: 30, stock: 0, skin: 'whitehorse' },
+    { id: 'popcorn', name: '爆米花 ×20', cost: 15, stock: 500, icon: '🍿', pic: 'assets/img/prizes/popcorn.png' },
+    { id: 'medal', name: '限定勋章“互坑达人”', cost: 50, stock: 100, icon: '🏅', pic: 'assets/img/medal.webp', restock: true },
   ];
 
   // 抽奖：weight 为相对概率，last=兜底；img 为素材图，缺省时退回 emoji
