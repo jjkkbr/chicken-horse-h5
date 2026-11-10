@@ -168,9 +168,12 @@ button:disabled { cursor: not-allowed; }
 .pad-jump { margin-left: auto; width: 88px; height: 88px; margin-top: -8px; background: linear-gradient(135deg, var(--orange2), var(--orange)); color: #fff; font-weight: 800; box-shadow: 0 3px 0 #C2410C; }
 
 /* 落地页（被分享视角） */
-.share-head { background: #fff; padding: 14px 16px 10px; text-align: center; border-bottom: 1px solid #F2E3D4; }
-.share-logo { width: 62%; max-width: 260px; display: block; margin: 0 auto 6px; }
-.share-title { font-size: 15px; font-weight: 800; color: #6b4a2f; letter-spacing: 4px; }
+.share-head { position: relative; overflow: hidden; height: 300px; text-align: center; }
+.share-kv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 44%; }
+.share-head::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 150px; background: linear-gradient(rgba(60,20,0,.43), rgba(60,20,0,0)); z-index: 0; }
+.share-head::after { content: ""; position: absolute; inset: auto 0 0 0; height: 70px; background: linear-gradient(transparent, var(--bg)); }
+.share-logo { position: absolute; left: 50%; top: 16px; width: 58%; transform: translateX(-50%); z-index: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); }
+.share-title { position: absolute; z-index: 1; left: 0; right: 0; bottom: 52px; font-size: 15px; font-weight: 800; color: #fff; letter-spacing: 4px; text-shadow: 0 2px 0 #8C2800, 0 -1px 0 #8C2800, 1px 1px 0 #8C2800, -1px 1px 0 #8C2800, 0 3px 8px rgba(0,0,0,.45); }
 
 .share-preview { position: relative; padding: 14px 16px 0; }
 .share-map-tag { display: inline-block; font-size: 12px; color: var(--orange); background: #FFF1E2; border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
