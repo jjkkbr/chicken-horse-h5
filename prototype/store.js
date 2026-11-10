@@ -24,14 +24,14 @@
     { id: 'medal', name: '限定勋章“互坑达人”', cost: 50, stock: 100, icon: '🏅', restock: true },
   ];
 
-  // 抽奖：weight 为相对概率，last=兜底
+  // 抽奖：weight 为相对概率，last=兜底；img 为素材图，缺省时退回 emoji
   const PRIZES = [
-    { id: 'jd50', name: '50 元京东卡', weight: 1, icon: '💳' },
-    { id: 'figure', name: '超级鸡马周边玩偶', weight: 2, icon: '🧸' },
-    { id: 'qb10', name: '10 Q 币', weight: 5, icon: '💰' },
-    { id: 'cdk', name: '游戏 CDK（上线发放）', weight: 4, icon: '🎮' },
-    { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿' },
-    { id: 'cloud', name: '云玩体验卡 30 分钟', weight: 50, icon: '☁️' },
+    { id: 'jd50', name: '50 元京东卡', weight: 1, icon: '💳', img: 'assets/img/prizes/jd50.png' },
+    { id: 'figure', name: '超级鸡马周边玩偶', weight: 2, icon: '🧸', img: 'assets/img/prizes/figure.png' },
+    { id: 'qb10', name: '10 Q 币', weight: 5, icon: '💰', img: 'assets/img/prizes/qb10.png' },
+    { id: 'cdk', name: '游戏 CDK（上线发放）', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
+    { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png' },
+    { id: 'cloud', name: '云玩体验卡 30 分钟', weight: 50, icon: '☁️', img: 'assets/img/prizes/cloud.png' },
   ];
 
   const MILESTONES = [

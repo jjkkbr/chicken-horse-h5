@@ -122,7 +122,10 @@
     }).join('');
 
     // 抽奖奖池
-    $('#lottery').innerHTML = S.PRIZES.map(p => `<div class="prize"><span>${p.icon}</span><p>${p.name}</p></div>`).join('');
+    $('#lottery').innerHTML = S.PRIZES.map(p => {
+      const pic = p.img ? `<img src="${p.img}" alt="${p.name}" style="width:48px;height:48px;object-fit:contain;border-radius:6px;">` : `<span style="font-size:32px;">${p.icon}</span>`;
+      return `<div class="prize">${pic}<p>${p.name}</p></div>`;
+    }).join('');
     $('#ticker').textContent = '🎉 坑神本神 抽中了 10 Q 币　🎉 弹簧侠 抽中了 超级鸡马周边玩偶';
 
     renderTeam();
@@ -439,18 +442,41 @@
     const st = S.levelStat(level.id);
     // 本机发布的关卡能取到挑衅文案
     const own = S.get().levels.find(l => l.id === level.id);
-    level.taunt = (own && own.taunt) || S.TAUNTS[0];
-    $('#ch-author').textContent = '@' + level.author;
+    level.taunt = (own && own.taunt) || level.taunt || S.TAUNTS[0];
+    $('#ch-author').textContent = level.author;
     $('#ch-taunt').textContent = '“' + level.taunt + '”';
     $('#ch-traps').textContent = level.traps.length;
     $('#ch-victims').textContent = st.victims.length;
     $('#env-bar').innerHTML = S.get().inApp
-      ? '' : '<p>你在浏览器中打开：可以直接试玩，领取奖励需打开快爆。</p>';
+      ? '' : '<p>你正在浏览器中打开：可以直接试玩，领取奖励需打开快爆。</p>';
+    // 预览用出题人的地图
+    G.setMap(level.map || 0);
     show('challenge');
-    const cv = $('#challenge-avatar'), c2 = cv.getContext('2d');
+    drawMapPreview();
+  }
+
+  // 落地页地图预览：等比缩放，居中显示完整关卡
+  function drawMapPreview() {
+    const cv = $('#ch-map-preview');
+    if (!cv) return;
+    const c2 = cv.getContext('2d');
     c2.clearRect(0, 0, cv.width, cv.height);
-    const draw = () => { c2.clearRect(0, 0, cv.width, cv.height); c2.save(); c2.scale(1.6, 1.6); G.drawChar(c2, A, level.charId, 'idle', 0, 50, 85, 1); c2.restore(); };
-    draw(); setTimeout(draw, 400);
+    c2.fillStyle = '#FFE9D2';
+    c2.fillRect(0, 0, cv.width, cv.height);
+    const scale = Math.max(cv.width / G.LV_W, cv.height / G.LV_H);   // 铺满画布，超出部分裁掉
+    const drawW = G.LV_W * scale, drawH = G.LV_H * scale;
+    c2.save();
+    c2.translate((cv.width - drawW) / 2, (cv.height - drawH) / 2);
+    c2.scale(scale, scale);
+    G.drawEditor(cv, {
+      assets: A,
+      traps: ctx.challenge ? ctx.challenge.traps : [],
+      ghost: null,
+      charId: ctx.challenge ? ctx.challenge.charId : 'chicken',
+      time: 0,
+      preview: true,
+    });
+    c2.restore();
   }
 
   // ───────────────────── 其他弹窗 ─────────────────────
@@ -503,6 +529,10 @@
   function act(name, el) {
     switch (name) {
       case 'home': closeDialog(); history.replaceState(null, '', location.pathname); show('home'); break;
+      case 'downloadApp':
+        copyText(location.href);
+        dialog('温馨提示', '<p>您已成功复制挑战地图口令，请前往下载好游快爆，打开后即可前往目标页面完成挑战！</p>', [{ text: '下载好游快爆', onClick: () => toast('跳转应用商店下载（模拟）') }, { text: '关闭', cls: 'btn-ghost' }]);
+        break;
       case 'rules': rules(); break;
       case 'mine': mine(); break;
       case 'reserve': doReserve(); break;
@@ -553,7 +583,7 @@
         const r = S.draw();
         if (!r.ok) return dialog('坑分不足', `<p>${r.msg}</p><p>去挖坑、分享、通关好友的坑都能赚坑分。</p>`, [{ text: '去赚坑分', onClick: () => act('startDig') }, { text: '知道了', cls: 'btn-ghost' }]);
         renderHome();
-        dialog('恭喜获得', `<div class="prize-big">${r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: () => act('draw') }, { text: '收下了', cls: 'btn-ghost' }]);
+        dialog('恭喜获得', `<div class="prize-big">${r.prize.img ? `<img src="${r.prize.img}" alt="${r.prize.name}">` : r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: () => act('draw') }, { text: '收下了', cls: 'btn-ghost' }]);
       })); break;
       case 'lockedSlot': dialog('第 4 个陷阱位', '<p>分享坑友链接或惨状卡片即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '知道了', cls: 'btn-ghost' }]); break;
       case 'quitPlay': {

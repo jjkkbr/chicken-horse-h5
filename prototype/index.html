@@ -131,20 +131,54 @@
       <p class="tip small">电脑端：← → 移动，空格 / ↑ 跳跃</p>
     </section>
 
-    <!-- ───────── 好友落地页 ───────── -->
+    <!-- ───────── 好友落地页（被分享视角） ───────── -->
     <section class="screen" id="screen-challenge" aria-label="好友挑战">
-      <header class="kv kv-small">
-        <img class="kv-bg" src="assets/img/poster_bg.webp" alt="">
-        <img class="kv-logo" src="assets/img/logo.webp" alt="小鸡与小马 超级派对">
+      <!-- 顶部品牌区 -->
+      <header class="share-head">
+        <img class="share-logo" src="assets/img/logo.webp" alt="小鸡与小马 超级派对">
+        <p class="share-title">最佳损友</p>
       </header>
-      <div class="card challenge-card">
-        <canvas id="challenge-avatar" width="160" height="140" aria-hidden="true"></canvas>
-        <h2><b id="ch-author">XX</b> 给你挖了个坑</h2>
+
+      <!-- 地图预览区 -->
+      <div class="share-preview">
+        <p class="share-map-tag">🔗 坑友专属关卡</p>
+        <div class="share-map">
+          <canvas id="ch-map-preview" width="750" height="700" aria-hidden="true"></canvas>
+          <p class="share-map-tip">坑已挖好，请你来跳</p>
+        </div>
+      </div>
+
+      <!-- 双按钮 -->
+      <div class="share-actions">
+        <button class="share-btn share-btn-main" id="btn-accept">
+          <b>迎接挑战</b>
+          <span>点击开始闯关</span>
+        </button>
+        <button class="share-btn share-btn-dl" data-action="downloadApp">
+          <b>下载前往好游快爆</b>
+          <span>我也要挖坑</span>
+        </button>
+      </div>
+
+      <!-- 作者信息 -->
+      <div class="share-author">
+        <p><b>@<span id="ch-author">XX</span></b> 给你挖了个坑</p>
         <p class="taunt" id="ch-taunt"></p>
-        <p class="sub">埋了 <b id="ch-traps">0</b> 个陷阱 · 已坑死 <b id="ch-victims">0</b> 人</p>
+        <p class="share-sub">埋了 <b id="ch-traps">0</b> 个陷阱 · 已坑死 <b id="ch-victims">0</b> 人</p>
         <div class="env-bar" id="env-bar"></div>
-        <button class="btn btn-main btn-big" id="btn-accept">接受挑战</button>
-        <button class="btn btn-ghost" data-action="home">先去活动页看看</button>
+      </div>
+
+      <!-- 活动引导 -->
+      <div class="share-promo">
+        <p>小鸡与小马：超级派对 热身活动已开启</p>
+        <p>前往好游快爆参与赢好礼</p>
+        <button class="btn btn-main" data-action="downloadApp">前往好游快爆</button>
+      </div>
+
+      <!-- 底部品宣 -->
+      <div class="brand-footer">
+        <p class="brand-slogan brand-slogan-lg">好游快爆</p>
+        <p class="brand-copyright">好玩的游戏 爆款抢先玩</p>
       </div>
     </section>
   </div>

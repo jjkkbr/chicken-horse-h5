@@ -313,13 +313,16 @@
   // ─── 编辑器渲染 ────────────────────────────────────────
   function drawEditor(canvas, opts) {
     const ctx = canvas.getContext('2d');
-    const { assets, traps, ghost, charId, time } = opts;
+    const { assets, traps, ghost, charId, time, preview } = opts;
     drawBackground(ctx, assets, BASE_LEVEL.bg);
     drawPlatforms(ctx, BASE_LEVEL.platforms);
-    ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
-    for (let x = GRID; x < LV_W; x += GRID) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); ctx.stroke(); }
-    for (let y = GRID; y < GROUND_Y; y += GRID) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LV_W, y); ctx.stroke(); }
-    drawStart(ctx, BASE_LEVEL.start);
+    if (!preview) {
+      ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 1;
+      for (let x = GRID; x < LV_W; x += GRID) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, GROUND_Y); ctx.stroke(); }
+      for (let y = GRID; y < GROUND_Y; y += GRID) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(LV_W, y); ctx.stroke(); }
+    }
+    if (!preview) drawStart(ctx, BASE_LEVEL.start);
+    else drawChar(ctx, assets, charId, 'idle', 0, BASE_LEVEL.start.x, BASE_LEVEL.start.y, 1);
     drawFlag(ctx, BASE_LEVEL.flag, time);
     for (const t of traps) drawTrap(ctx, t, time);
     if (ghost) {
@@ -331,7 +334,7 @@
         ctx.strokeRect(ghost.x - 25, ghost.y - 25, 50, 50);
       }
     }
-    drawChar(ctx, assets, charId, 'idle', Math.floor((time || 0) * 8), BASE_LEVEL.start.x, BASE_LEVEL.start.y, 1);
+    if (!preview) drawChar(ctx, assets, charId, 'idle', Math.floor((time || 0) * 8), BASE_LEVEL.start.x, BASE_LEVEL.start.y, 1);
   }
 
   // ─── 游戏 ──────────────────────────────────────────────
