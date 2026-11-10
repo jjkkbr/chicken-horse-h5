@@ -276,10 +276,10 @@
   function onDeath(n) {
     if (ctx.mode !== 'challenge') return;
     const s = S.get();
-    // 第 3 次死亡：预约复仇引导（只弹一次，不打断操作）
-    if (n === 3 && !s.reserved && !ctx.nudged) {
+    // 第 3 次死亡：引导分享解锁炸弹（只弹一次，不打断操作）
+    if (n === 3 && !s.shared && !ctx.nudged) {
       ctx.nudged = true;
-      $('#play-tip').innerHTML = `被坑惨了？<button class="link" data-action="reserve">预约领【炸弹】去报仇 ›</button>`;
+      $('#play-tip').innerHTML = `被坑惨了？<button class="link" data-action="shareForBomb">分享解锁【炸弹】去报仇 ›</button>`;
     }
     if (n === 6) {
       $('#play-tip').innerHTML = `坑太深了…<button class="link" data-action="giveUp">认输，生成惨状卡 ›</button>`;
@@ -305,10 +305,10 @@
       ${pts ? `<p class="hl">+${pts} 坑分</p>` : ''}
       ${ownLevel ? '<p class="muted">（原型提示：这是你自己的坑，战绩按模拟好友“' + esc(ctx.friendNick) + '”记录）</p>' : ''}
       <p>现在轮到你了：回敬一个坑给 TA。</p>
-      ${s.reserved ? '' : '<p class="muted">预约后反坑可多 1 个陷阱位 + 炸弹。</p>'}`, [
+      ${s.shared ? '' : '<p class="muted">分享出去后反坑可多 1 个陷阱位 + 炸弹。</p>'}`, [
       { text: `反坑 @${ctx.challenge.author}`, onClick: () => { ctx.revengeTo = ctx.challenge.author; needLogin(() => openCharSelect(() => openEditor(true))); } },
       { text: '晒战绩', cls: 'btn-ghost', onClick: () => shareCard('win', r.deaths) },
-      ...(s.reserved ? [] : [{ text: '预约游戏', cls: 'btn-ghost', onClick: () => doReserve() }]),
+      ...(s.shared ? [] : [{ text: '分享解锁炸弹', cls: 'btn-ghost', onClick: () => act('shareForBomb') }]),
     ]);
     playResultAnim('win');
   }
@@ -488,7 +488,7 @@
       const pts = S.reserve();
       renderHome();
       if (ctx.game) $('#play-tip').textContent = '预约成功！';
-      dialog('预约成功 🎉', `<p>+${pts} 坑分，已解锁专属陷阱【炸弹】。</p><p class="muted">上线后将通过快爆消息提醒你领取游戏礼包。</p>`, [{ text: '去挖坑', onClick: () => { if (!ctx.game && !$('#screen-editor').classList.contains('active')) act('startDig'); } }, { text: '好的', cls: 'btn-ghost' }]);
+      dialog('预约成功 🎉', `<p>+${pts} 坑分，上线后将通过快爆消息提醒你领取游戏礼包。</p><p class="muted">专属陷阱【炸弹】改为分享解锁：把坑友链接或惨状卡片分享出去即可获得。</p>`, [{ text: '去挖坑', onClick: () => { if (!ctx.game && !$('#screen-editor').classList.contains('active')) act('startDig'); } }, { text: '好的', cls: 'btn-ghost' }]);
     }));
   }
 
@@ -607,6 +607,15 @@
         break;
       case 'myLevels': needLogin(myLevels); break;
       case 'share': needLogin(() => { const l = S.get().levels[0]; l ? posterDialog(l, levelUrl(l)) : toast('先发布一个坑再分享'); }); break;
+      // 分享解锁【炸弹】：没有坑就先挖一个，有了直接弹分享面板
+      case 'shareForBomb': needLogin(() => {
+        const l = S.get().levels[0];
+        if (l) return posterDialog(l, levelUrl(l));
+        dialog('分享解锁【炸弹】', '<p>把坑友链接或惨状卡片分享出去，即可解锁第 4 个陷阱位与专属陷阱【炸弹】。</p><p class="muted">你还没有发布过坑，先去挖一个吧。</p>', [
+          { text: '去挖坑', onClick: () => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); } },
+          { text: '知道了', cls: 'btn-ghost' },
+        ]);
+      }); break;
       case 'demoFriend': {
         const l = S.get().levels[0];
         if (!l) return toast('先发布一个坑，再用“模拟好友打开”体验挑战');
@@ -626,7 +635,7 @@
       case 'draw': needLogin(() => needApp(() => { doDraw(); })); break;
       case 'openLottery': needLogin(() => needApp(() => { lotteryDialog(); })); break;
       case 'openShop': needLogin(() => needApp(() => { shopDialog(); })); break;
-      case 'lockedSlot': dialog('第 4 个陷阱位', '<p>分享坑友链接或惨状卡片即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '知道了', cls: 'btn-ghost' }]); break;
+      case 'lockedSlot': dialog('第 4 个陷阱位', '<p>分享坑友链接或惨状卡片即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '立即分享', onClick: () => act('shareForBomb') }, { text: '知道了', cls: 'btn-ghost' }]); break;
       case 'quitPlay': {
         if (ctx.mode === 'test') { stopGame(); openEditor(false); }
         else if (ctx.game && ctx.game.deaths > 0) giveUp();
