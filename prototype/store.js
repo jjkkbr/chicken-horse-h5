@@ -19,7 +19,7 @@
   const SHOP = [
     { id: 'frame', name: '“坑王见习生”头像框', cost: 20, stock: 999, icon: '🖼️', pic: 'assets/img/frame.png' },
     { id: 'redpanda', name: '超能浣熊换皮壁纸', cost: 30, stock: 200, skin: 'super_raccoon' },
-    { id: 'tangseng', name: '唐僧换皮壁纸', cost: 30, stock: 200, skin: 'tangseng' },
+    { id: 'tangseng', name: '唐僧换皮壁纸', cost: 30, stock: 200, skin: 'tangxuanzang' },
     { id: 'zebra', name: '白马换皮壁纸', cost: 30, stock: 0, skin: 'whitehorse' },
     { id: 'popcorn', name: '爆米花 ×5', cost: 15, stock: 500, icon: '🍿', pic: 'assets/img/prizes/popcorn.png' },
     { id: 'medal', name: '限定勋章“互坑达人”', cost: 50, stock: 100, icon: '🏅', pic: 'assets/img/medal.webp', restock: true },
