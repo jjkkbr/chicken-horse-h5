@@ -222,7 +222,7 @@
       ctx.drawImage(im, (LV_W - w) / 2, (LV_H - h) / 2, w, h);
     } else {
       const g = ctx.createLinearGradient(0, 0, 0, LV_H);
-      g.addColorStop(0, '#5BC8F0'); g.addColorStop(1, '#C9F3FF');
+      g.addColorStop(0, '#7EDDFC'); g.addColorStop(1, '#EAF7FD');
       ctx.fillStyle = g; ctx.fillRect(0, 0, LV_W, LV_H);
     }
   }

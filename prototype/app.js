@@ -385,7 +385,7 @@
   function drawPoster(cv, level) {
     const c2 = cv.getContext('2d');
     const bg = G.img(A.poster), logo = G.img(A.logo);
-    c2.fillStyle = '#FF8A3D'; c2.fillRect(0, 0, 600, 760);
+    c2.fillStyle = '#7EDDFC'; c2.fillRect(0, 0, 600, 760);
     if (bg) c2.drawImage(bg, 0, 0, 600, 750);
     c2.fillStyle = 'rgba(0,0,0,.35)'; c2.fillRect(0, 0, 600, 760);
     if (logo) c2.drawImage(logo, 120, 20, 360, 154);
@@ -464,7 +464,7 @@
     if (!cv) return;
     const c2 = cv.getContext('2d');
     c2.clearRect(0, 0, cv.width, cv.height);
-    c2.fillStyle = '#FFE9D2';
+    c2.fillStyle = '#D6F4FE';
     c2.fillRect(0, 0, cv.width, cv.height);
     const scale = Math.max(cv.width / G.LV_W, cv.height / G.LV_H);   // 铺满画布，超出部分裁掉
     const drawW = G.LV_W * scale, drawH = G.LV_H * scale;
