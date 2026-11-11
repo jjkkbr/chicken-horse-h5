@@ -351,6 +351,7 @@
       this.srcTraps = opts.traps.map(t => ({ ...t }));
       this.onDeath = opts.onDeath;
       this.onWin = opts.onWin;
+      this.onDeadEnd = opts.onDeadEnd;   // 死亡动画结束后由外层决定：免费重来 / 复活选项 / 结束
       this.input = { left: false, right: false };
       this.deaths = 0;
       this.time = 0;
@@ -406,7 +407,11 @@
         p.y += p.vy * dt;
         this.deadTimer -= dt;
         this.animate(dt);
-        if (this.deadTimer <= 0) this.reset();
+        if (this.deadTimer <= 0) {
+          // 有 onDeadEnd 时交给外层决定（免费重来 / 复活选项 / 结束），否则直接重生
+          if (this.onDeadEnd) { this.state = 'hold'; this.onDeadEnd(this.deaths); }
+          else this.reset();
+        }
         return;
       }
       if (this.state !== 'play') { this.animate(dt); return; }

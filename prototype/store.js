@@ -21,7 +21,7 @@
     { id: 'redpanda', name: '超能浣熊换皮壁纸', cost: 30, stock: 200, skin: 'super_raccoon' },
     { id: 'tangseng', name: '唐僧换皮壁纸', cost: 30, stock: 200, skin: 'tangxuanzang' },
     { id: 'zebra', name: '白马换皮壁纸', cost: 30, stock: 0, skin: 'whitehorse' },
-    { id: 'popcorn', name: '爆米花 ×5', cost: 15, stock: 500, icon: '🍿', pic: 'assets/img/prizes/popcorn.png' },
+    { id: 'popcorn', name: '爆米花 ×5', cost: 15, stock: 500, icon: '🍿', pic: 'assets/img/prizes/popcorn.png', popcorn: 5 },
     { id: 'medal', name: '限定勋章“互坑达人”', cost: 50, stock: 100, icon: '🏅', pic: 'assets/img/medal.webp', restock: true },
   ];
 
@@ -31,7 +31,7 @@
     { id: 'figure', name: '超级鸡马周边玩偶', weight: 2, icon: '🧸', img: 'assets/img/prizes/figure.png' },
     { id: 'jd20', name: '20 元京东卡', weight: 5, icon: '💳', img: 'assets/img/prizes/jd20.png' },
     { id: 'gamepad', name: '游戏手柄', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
-    { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png' },
+    { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png', popcorn: 10 },
     { id: 'skin', name: '斑马皮肤', weight: 50, icon: '🦓', img: 'assets/img/prizes/skin_zebra.png' },
   ];
 
@@ -71,6 +71,7 @@
       reserved: false,
       shared: false,          // 是否分享过（解锁第4陷阱位）
       points: 0,
+      popcorn: 0,             // 爆米花数量（可兑换复活次数）
       pointsLog: [],          // {title, delta, time}
       day: today(),
       taskDone: {},           // taskId -> 次数
@@ -208,8 +209,25 @@
       s.pointsLog.unshift({ title: '兑换 ' + it.name, delta: -it.cost, time: Date.now() });
       s.shopBought[itemId] = (s.shopBought[itemId] || 0) + 1;
       s.inventory.unshift({ name: it.name, from: '兑换', time: Date.now() });
+      if (it.popcorn) s.popcorn = (s.popcorn || 0) + it.popcorn;   // 爆米花入账，可用于兑换复活
       save();
       return { ok: true, msg: '兑换成功：' + it.name };
+    },
+    // 复活：type 为 points（10 坑分）或 popcorn（5 爆米花）
+    canRevive() { return s.points >= 10 || (s.popcorn || 0) >= 5; },
+    buyRevive(type) {
+      if (type === 'points') {
+        const cost = 10;
+        if (s.points < cost) return { ok: false, msg: `坑分不足，还差 ${cost - s.points} 分` };
+        s.points -= cost;
+        s.pointsLog.unshift({ title: '兑换复活次数', delta: -cost, time: Date.now() });
+      } else {
+        const cost = 5;
+        if ((s.popcorn || 0) < cost) return { ok: false, msg: `爆米花不足，还差 ${cost - (s.popcorn || 0)} 个` };
+        s.popcorn -= cost;
+      }
+      save();
+      return { ok: true };
     },
     stockLeft(itemId) {
       const it = SHOP.find(x => x.id === itemId);
@@ -226,6 +244,7 @@
       let r = (rand ? rand() : Math.random()) * total, prize = PRIZES[PRIZES.length - 1];
       for (const p of PRIZES) { if ((r -= p.weight) < 0) { prize = p; break; } }
       s.inventory.unshift({ name: prize.name, from: '抽奖', time: Date.now() });
+      if (prize.popcorn) s.popcorn = (s.popcorn || 0) + prize.popcorn;   // 爆米花入账
       save();
       return { ok: true, prize };
     },

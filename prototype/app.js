@@ -257,6 +257,7 @@
   function startGame(mode) {
     ctx.mode = mode;
     ctx.nudged = false;
+    ctx.revived = 0;   // 本局已使用的复活次数
     const isTest = mode === 'test';
     const level = isTest ? { traps: ctx.traps } : ctx.challenge;
     $('#play-title').textContent = isTest ? '自测：自己先过一遍' : `挑战 @${ctx.challenge.author} 的坑`;
@@ -267,23 +268,44 @@
     ctx.game = new G.Game(cv, {
       assets: A, charId: ctx.charId, traps: level.traps,
       onDeath: n => onDeath(n),
+      onDeadEnd: isTest ? null : (n => onDeadEnd(n)),   // 挑战模式：三条命，死亡后由外层决定
       onWin: r => onWin(r),
     });
     ctx.game.start();
   }
   function stopGame() { if (ctx.game) { ctx.game.stop(); ctx.game = null; } }
 
+  // 三条命：第 1 次死亡免费重来；第 2 次起可分享 / 坑分 / 爆米花换复活；无可换则退回首页
+  function reviveGame() { if (!ctx.game) return; ctx.revived = (ctx.revived || 0) + 1; ctx.game.reset(); }
+  function leaveChallenge() { stopGame(); show('home'); }
+  function onDeadEnd(n) {
+    if (ctx.mode !== 'challenge') return reviveGame();
+    const s = S.get();
+    if (n === 1) { toast('第 1 次死亡免费重来，还剩 2 条命'); return reviveGame(); }
+    const canPts = s.points >= 10, canPop = (s.popcorn || 0) >= 5;
+    if (n >= 3 && !canPts && !canPop) {
+      dialog('三条命用完了', '<p>坑分和爆米花都不够复活，先回首页换张图玩玩吧。</p>', [{ text: '回首页', onClick: leaveChallenge }]);
+      return;
+    }
+    const buy = (type, label) => () => {
+      const r = S.buyRevive(type);
+      if (!r.ok) { toast(r.msg); return onDeadEnd(n); }
+      toast(label + '，已复活');
+      reviveGame();
+    };
+    const btns = [];
+    if (n === 2) btns.push({ text: '分享给好友获取复活', onClick: () => needLogin(() => needApp(() => sharePanel(location.href, '挑战链接', reviveGame))) });
+    btns.push(canPts ? { text: '10 坑分兑换复活', cls: n === 2 ? 'btn-ghost' : 'btn-main', onClick: buy('points', '已扣 10 坑分') } : { text: '坑分不足 10', cls: 'btn-ghost', keep: true, onClick: () => toast('坑分不足，先去赚点坑分吧') });
+    btns.push(canPop ? { text: '5 爆米花兑换复活', cls: 'btn-ghost', onClick: buy('popcorn', '已扣 5 爆米花') } : { text: '爆米花不足 5', cls: 'btn-ghost', keep: true, onClick: () => toast('爆米花不足 5 个') });
+    btns.push({ text: '换张地图', cls: 'btn-ghost', onClick: leaveChallenge });
+    dialog(`第 ${n} 次倒下了`, `<p>你已经死了 <b>${n}</b> 次，选一种方式继续挑战：</p><p class="muted">坑分 ${s.points} · 爆米花 ${s.popcorn || 0}</p>`, btns);
+  }
+
   function onDeath(n) {
     if (ctx.mode !== 'challenge') return;
-    const s = S.get();
-    // 第 3 次死亡：引导分享解锁炸弹（只弹一次，不打断操作）
-    if (n === 3 && !s.shared && !ctx.nudged) {
-      ctx.nudged = true;
-      $('#play-tip').innerHTML = `被坑惨了？<button class="link" data-action="shareForBomb">分享解锁【炸弹】去报仇 ›</button>`;
-    }
-    if (n === 6) {
-      $('#play-tip').innerHTML = `坑太深了…<button class="link" data-action="giveUp">认输，生成惨状卡 ›</button>`;
-    }
+    // 三条命规则：死亡后的处理统一在 onDeadEnd（免费重来 / 复活选项 / 退回首页）
+    const left = Math.max(0, 3 - n);
+    $('#play-tip').textContent = left > 0 ? `第 ${n} 次倒下，还剩 ${left} 条命` : '三条命用完了';
   }
 
   function onWin(r) {
@@ -299,18 +321,23 @@
     // 挑战通关
     const pts = S.recordChallenge(ctx.challenge.id, r.deaths, true, ctx.friendNick);
     const ownLevel = ctx.challenge.uid === S.get().uid;
-    const s = S.get();
     dialog('你过了！', `<div class="result win">${charCanvasTag('win')}</div>
       <p>死了 <b>${r.deaths}</b> 次终于通关 @${esc(ctx.challenge.author)} 的坑。</p>
-      ${pts ? `<p class="hl">+${pts} 坑分</p>` : ''}
       ${ownLevel ? '<p class="muted">（原型提示：这是你自己的坑，战绩按模拟好友“' + esc(ctx.friendNick) + '”记录）</p>' : ''}
-      <p>现在轮到你了：回敬一个坑给 TA。</p>
-      ${s.shared ? '' : '<p class="muted">分享出去后反坑可多 1 个陷阱位 + 炸弹。</p>'}`, [
-      { text: `反坑 @${ctx.challenge.author}`, onClick: () => { ctx.revengeTo = ctx.challenge.author; needLogin(() => openCharSelect(() => openEditor(true))); } },
+      ${pts ? `<p class="hl">可领取 ${pts} 坑分</p>` : '<p class="muted">本关坑分已领完</p>'}`, [
+      { text: pts ? `领取 ${pts} 坑分` : '继续', onClick: () => winReward(pts, r.deaths) },
       { text: '晒战绩', cls: 'btn-ghost', onClick: () => shareCard('win', r.deaths) },
-      ...(s.shared ? [] : [{ text: '分享解锁炸弹', cls: 'btn-ghost', onClick: () => act('shareForBomb') }]),
     ]);
     playResultAnim('win');
+  }
+
+  function winReward(pts, deaths) {
+    if (pts > 0) toast(`+${pts} 坑分已到账`);
+    dialog('挑战成功', '<p>接下来想怎么玩？</p>', [
+      { text: '再玩一局（换地图）', onClick: () => { closeDialog(); show('home'); } },
+      { text: '不够过瘾，自制地图游玩', cls: 'btn-ghost', onClick: () => { closeDialog(); needLogin(() => openCharSelect(() => openEditor(true))); } },
+      { text: '晒战绩', cls: 'btn-ghost', onClick: () => shareCard('win', deaths) },
+    ]);
   }
 
   function giveUp() {
@@ -329,7 +356,7 @@
       <p class="big">${lose ? `我被 @${esc(ctx.challenge.author)} 坑死了 <b>${deaths}</b> 次` : `死了 ${deaths} 次，我还是过了 @${esc(ctx.challenge.author)} 的坑`}</p>
       <p class="muted">${lose ? '越惨越好笑，发给朋友一起被坑？' : '谁还敢来坑我？'}</p>`, [
       { text: '分享卡片', onClick: () => needLogin(() => needApp(() => sharePanel(location.href, '惨状卡'))) },
-      { text: '再来一次', cls: 'btn-ghost', onClick: () => startGame('challenge') },
+      { text: '换张地图', cls: 'btn-ghost', onClick: () => { stopGame(); show('home'); } },
     ]);
     playResultAnim(lose ? 'die' : 'win');
   }
@@ -403,7 +430,7 @@
     c2.textAlign = 'left';
   }
 
-  function sharePanel(url, what) {
+  function sharePanel(url, what, onShared) {
     dialog('分享到', `<div class="share-grid">
       ${['快爆动态', '微信', 'QQ', '复制链接'].map(n => `<button class="share-op" data-share="${n}">${n}</button>`).join('')}
       </div><p class="muted">原型演示：选择渠道即视为分享成功。</p>`, [{ text: '取消', cls: 'btn-ghost' }], { bottom: true });
@@ -412,6 +439,7 @@
       const pts = S.share();
       closeDialog();
       toast(`已分享${what}${pts ? `，+${pts} 坑分` : ''}`);
+      if (onShared) { onShared(); return; }   // 分享换复活：成功后直接继续挑战
       // 分享后立即解锁第4陷阱位
       if (ctx.game && ctx.mode === 'dig') {
         $('#play-tip').textContent = '分享成功！下次挖坑解锁炸弹';
@@ -513,8 +541,9 @@
     dialog('活动规则', `<ol class="rules">
       <li>活动时间：游戏上线前 14 天至上线当日（具体以页面公告为准）。</li>
       <li>挖坑：从道具盒抽 3 个陷阱放入关卡，自测通关后才能发布；分享用户额外获得第 4 个陷阱位与【炸弹】。</li>
+      <li>挑战：每次挑战共 3 条命，第 1 次死亡免费重来；第 2 次死亡可分享给好友、用 10 坑分或 5 爆米花兑换复活；第 3 次死亡若坑分和爆米花都不够，只能退回首页换图。通关后可领取坑分，再选择换图再玩，或自制地图挖坑。</li>
       <li>坑分：预约 +20、发布 +5（每日 3 次）、分享 +2（每日 3 次）、坑死好友 +3（同一好友只计一次，每日 10 人）、通关好友的坑 +5（每日 5 次）、组队成功 +10。</li>
-      <li>坑分可在商店兑换或参与抽奖，实物奖励需填写收货地址，CDK 于游戏上线后发放。</li>
+      <li>坑分可在商店兑换或参与抽奖，实物奖励（京东卡、游戏手柄、周边玩偶等）需填写收货地址，请留意活动公告。</li>
       <li>严禁使用模拟器、分身、虚拟号码等方式刷分，一经发现取消资格。</li>
       </ol>`, null, { bottom: true });
   }
@@ -524,7 +553,7 @@
       const s = S.get();
       const inv = s.inventory.length ? s.inventory.map(i => `<li><b>${esc(i.name)}</b><span>${i.from}</span></li>`).join('') : '<li class="muted">暂无奖励</li>';
       const log = s.pointsLog.length ? s.pointsLog.slice(0, 15).map(l => `<li><span>${esc(l.title)}</span><b class="${l.delta > 0 ? 'plus' : 'minus'}">${l.delta > 0 ? '+' : ''}${l.delta}</b></li>`).join('') : '<li class="muted">暂无记录</li>';
-      dialog('我的奖励', `<h4>可用坑分：<span class="hl">${s.points}</span></h4><ul class="inv">${inv}</ul><h4>坑分明细</h4><ul class="log">${log}</ul>`, null, { bottom: true });
+      dialog('我的奖励', `<h4>可用坑分：<span class="hl">${s.points}</span> · 爆米花：<span class="hl">${s.popcorn || 0}</span></h4><ul class="inv">${inv}</ul><h4>坑分明细</h4><ul class="log">${log}</ul>`, null, { bottom: true });
     });
   }
 
