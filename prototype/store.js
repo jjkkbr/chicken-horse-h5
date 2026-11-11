@@ -29,10 +29,10 @@
   const PRIZES = [
     { id: 'jd50', name: '50 元京东卡', weight: 1, icon: '💳', img: 'assets/img/prizes/jd50.png' },
     { id: 'figure', name: '超级鸡马周边玩偶', weight: 2, icon: '🧸', img: 'assets/img/prizes/figure.png' },
-    { id: 'qb10', name: '10 Q 币', weight: 5, icon: '💰', img: 'assets/img/prizes/qb10.png' },
-    { id: 'cdk', name: '游戏 CDK（上线发放）', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
+    { id: 'jd20', name: '20 元京东卡', weight: 5, icon: '💳', img: 'assets/img/prizes/jd20.png' },
+    { id: 'gamepad', name: '游戏手柄', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
     { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png' },
-    { id: 'cloud', name: '云玩体验卡 30 分钟', weight: 50, icon: '☁️', img: 'assets/img/prizes/cloud.png' },
+    { id: 'skin', name: '超级浣熊角色皮肤', weight: 50, icon: '🦝', img: 'assets/img/prizes/skin_raccoon.png' },
   ];
 
   const MILESTONES = [
