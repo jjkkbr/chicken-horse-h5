@@ -32,7 +32,7 @@
     { id: 'jd20', name: '20 元京东卡', weight: 5, icon: '💳', img: 'assets/img/prizes/jd20.png' },
     { id: 'gamepad', name: '游戏手柄', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
     { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png' },
-    { id: 'skin', name: '超级浣熊角色皮肤', weight: 50, icon: '🦝', img: 'assets/img/prizes/skin_raccoon.png' },
+    { id: 'skin', name: '斑马皮肤', weight: 50, icon: '🦓', img: 'assets/img/prizes/skin_zebra.png' },
   ];
 
   const MILESTONES = [
