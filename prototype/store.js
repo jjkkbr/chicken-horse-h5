@@ -8,11 +8,15 @@
 
   // 任务定义：daily=每日重置
   const TASKS = [
-    { id: 'reserve', name: '预约《超级鸡马》', points: 20, limit: 1, daily: false, go: 'reserve' },
+    { id: 'reserve', name: '预约《小鸡与小马：超级派对》', points: 20, limit: 1, daily: false, go: 'reserve' },
     { id: 'publish', name: '发布一个坑', points: 5, limit: 3, daily: true, go: 'startDig' },
-    { id: 'share', name: '分享坑友链接 / 惨状卡片', points: 2, limit: 3, daily: true, go: 'share' },
-    { id: 'clear', name: '通关好友的坑', points: 5, limit: 5, daily: true, go: 'demoFriend' },
-    { id: 'team', name: '派对房组队成功', points: 10, limit: 1, daily: false, go: 'team' },
+    { id: 'share', name: '分享你创建的坑图给好友', points: 2, limit: 3, daily: true, go: 'share' },
+    { id: 'clear', name: '每日通关坑图', points: 5, limit: 5, daily: true, go: 'playLevelLib' },
+    { id: 'wechat', name: '添加爆爆微信，关注游戏动态抢先知', points: 3, limit: 1, daily: false, go: 'followWechat' },
+    { id: 'forum', name: '浏览小鸡与小马论坛', points: 2, limit: 1, daily: true, go: 'browseForum' },
+    { id: 'popcornShop', name: '前往爆米花商店查看更多福利', points: 2, limit: 1, daily: true, go: 'popcornShop' },
+    { id: 'mapTool', name: '前往小鸡与小马地图工具', points: 2, limit: 1, daily: true, go: 'mapTool' },
+    { id: 'friendTool', name: '小鸡与小马交友工具', points: 2, limit: 1, daily: true, go: 'friendTool' },
   ];
 
   // 商店：pic 指定图片（走 CHM_ASSETS.skins 或直接路径），缺省用 icon
@@ -20,15 +24,15 @@
     { id: 'frame', name: '“坑王见习生”头像框', cost: 20, stock: 999, icon: '🖼️', pic: 'assets/img/frame.png' },
     { id: 'redpanda', name: '超能浣熊换皮壁纸', cost: 30, stock: 200, skin: 'super_raccoon' },
     { id: 'tangseng', name: '唐僧换皮壁纸', cost: 30, stock: 200, skin: 'tangxuanzang' },
-    { id: 'zebra', name: '白马换皮壁纸', cost: 30, stock: 0, skin: 'whitehorse' },
-    { id: 'popcorn', name: '爆米花 ×5', cost: 15, stock: 500, icon: '🍿', pic: 'assets/img/prizes/popcorn.png', popcorn: 5 },
-    { id: 'medal', name: '限定勋章“互坑达人”', cost: 50, stock: 100, icon: '🏅', pic: 'assets/img/medal.webp', restock: true },
+    { id: 'trap_cannon', name: '加农炮 · 一次性', cost: 10, stock: 999, pic: 'assets/props/icons/cannon.png', trapType: 'cannon' },
+    { id: 'trap_flame', name: '喷火器 · 一次性', cost: 10, stock: 999, pic: 'assets/props/icons/flame_fire.png', trapType: 'flame' },
+    { id: 'trap_beehive', name: '蜂巢 · 一次性', cost: 10, stock: 999, pic: 'assets/props/icons/beehive.png', trapType: 'beehive' },
   ];
 
   // 抽奖：weight 为相对概率，last=兜底；img 为素材图，缺省时退回 emoji
   const PRIZES = [
     { id: 'jd50', name: '50 元京东卡', weight: 1, icon: '💳', img: 'assets/img/prizes/jd50.png' },
-    { id: 'figure', name: '超级鸡马周边玩偶', weight: 2, icon: '🧸', img: 'assets/img/prizes/figure.png' },
+    { id: 'figure', name: '小鸡与小马周边玩偶', weight: 2, icon: '🧸', img: 'assets/img/prizes/figure.png' },
     { id: 'jd20', name: '20 元京东卡', weight: 5, icon: '💳', img: 'assets/img/prizes/jd20.png' },
     { id: 'gamepad', name: '游戏手柄', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
     { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png', popcorn: 10 },
@@ -69,7 +73,7 @@
       loggedIn: false,
       inApp: true,
       reserved: false,
-      shared: false,          // 是否分享过（解锁第4陷阱位）
+      shared: false,          // 是否分享过
       points: 0,
       popcorn: 0,             // 爆米花数量（可兑换复活次数）
       pointsLog: [],          // {title, delta, time}
@@ -80,6 +84,7 @@
       levelStats: {},         // 关卡id -> {plays, deaths, victims:[nick], clears}
       clearedLevels: [],      // 我通关过的好友关卡 id
       inventory: [],          // 兑换 / 抽中的奖励
+      trapVouchers: {},       // 一次性陷阱兑换券：type -> 数量
       shopBought: {},
       team: null,             // {id, members:[{nick, me}]}
       globalReserveBase: 286412,
@@ -125,6 +130,7 @@
 
     login() { s.loggedIn = true; save(); },
     setInApp(v) { s.inApp = v; save(); },
+    complete(id) { return completeTask(id); },
 
     reserve() {
       if (s.reserved) return 0;
@@ -135,9 +141,9 @@
     globalReserve: () => s.globalReserveBase,
     joinCount: () => s.joinBase + s.levels.length,
 
-    // 道具盒：必含 1 个弩箭 + 2 个随机（不含炸弹），分享用户额外 1 格固定给炸弹
-    rollToolbox() {
-      const rest = ['saw', 'saw', 'spring', 'board', 'honey'];
+    // 道具盒：必含 1 个弩箭 + 2 个随机（不含炸弹）；exclude 为重抽时第 4 格已解锁的类型
+    rollToolbox(exclude) {
+      const rest = ['saw', 'saw', 'spring', 'board', 'honey'].filter(t => t !== exclude);
       const box = ['arrow'];
       for (let i = 0; i < 2; i++) box.push(rest[Math.floor(Math.random() * rest.length)]);
       // 随机打乱，让弩箭位置不固定
@@ -145,8 +151,27 @@
         const j = Math.floor(Math.random() * (i + 1));
         [box[i], box[j]] = [box[j], box[i]];
       }
-      if (s.shared) box.push('bomb');
       return box;
+    },
+    // 解锁第 4 格：消耗 5 爆米花 或 3 坑分，从 pool 中随机一个类型
+    unlockSlot(currency, pool) {
+      const cost = currency === 'popcorn' ? 5 : 3;
+      if (currency === 'popcorn') {
+        if ((s.popcorn || 0) < cost) return { ok: false, msg: `爆米花不足，还差 ${cost - (s.popcorn || 0)} 个` };
+      } else {
+        if (s.points < cost) return { ok: false, msg: `坑分不足，还差 ${cost - s.points} 分` };
+      }
+      if (!pool || !pool.length) return { ok: false, msg: '暂无可解锁的陷阱' };
+      if (currency === 'popcorn') {
+        s.popcorn -= cost;
+      } else {
+        s.points -= cost;
+        s.pointsLog.unshift({ title: '解锁第 4 个陷阱位', delta: -cost, time: Date.now() });
+        s.pointsLog = s.pointsLog.slice(0, 50);
+      }
+      const type = pool[Math.floor(Math.random() * pool.length)];
+      save();
+      return { ok: true, type };
     },
     canReroll: () => s.rerollUsed < 1,
     useReroll() { s.rerollUsed += 1; save(); },
@@ -209,9 +234,25 @@
       s.pointsLog.unshift({ title: '兑换 ' + it.name, delta: -it.cost, time: Date.now() });
       s.shopBought[itemId] = (s.shopBought[itemId] || 0) + 1;
       s.inventory.unshift({ name: it.name, from: '兑换', time: Date.now() });
+      if (it.trapType) {
+        if (!s.trapVouchers) s.trapVouchers = {};
+        s.trapVouchers[it.trapType] = (s.trapVouchers[it.trapType] || 0) + 1;
+      }
       if (it.popcorn) s.popcorn = (s.popcorn || 0) + it.popcorn;   // 爆米花入账，可用于兑换复活
       save();
       return { ok: true, msg: '兑换成功：' + it.name };
+    },
+    // 创建新地图时取用一张一次性陷阱券，返回陷阱类型或 null
+    takeTrapVoucher() {
+      if (!s.trapVouchers) return null;
+      for (const type of Object.keys(s.trapVouchers)) {
+        if (s.trapVouchers[type] > 0) {
+          s.trapVouchers[type] -= 1;
+          save();
+          return type;
+        }
+      }
+      return null;
     },
     // 复活：type 为 points（10 坑分）或 popcorn（5 爆米花）
     canRevive() { return s.points >= 10 || (s.popcorn || 0) >= 5; },
@@ -259,7 +300,8 @@
       if (!s.team || s.team.members.length >= 3) return 0;
       const pool = NICKS.filter(n => n !== s.nick && !s.team.members.some(m => m.nick === n));
       s.team.members.push({ nick: pool[Math.floor(Math.random() * pool.length)] });
-      const pts = s.team.members.length === 3 ? completeTask('team') : 0;
+      let pts = 0;
+      if (s.team.members.length === 3) { addPoints(10, '派对房组队成功'); pts = 10; }
       save();
       return pts;
     },

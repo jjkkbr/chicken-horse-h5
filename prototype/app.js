@@ -16,22 +16,56 @@
     charId: 'chicken',
     traps: [],
     toolbox: [],
+    slot4Unlocked: false,   // 本次创建关卡是否已解锁第 4 格
+    voucherType: null,      // 本次创建关卡第 4 格使用的一次性陷阱
     selected: -1,
     flipDir: 1,
     challenge: null,     // 解码后的好友关卡
     friendNick: null,
     revengeTo: null,     // 反坑对象昵称
+    fromLibrary: false,  // 是否从地图库直接开玩
     game: null,
     nudged: false,
     afterChar: null,
   };
 
   // ───────────────────── 基础 UI ─────────────────────
+  const homeKvMask = $('#kv-mask');
+  const heroKvBg = $('#screen-home .kv-bg');
+  // 头图随滚动变暗：0 → 0.5，保持可见并作为内容层背景
+  function updateHomeKv() {
+    if (!homeKvMask) return;
+    const y = $('#screen-home').classList.contains('active') ? window.scrollY : 0;
+    const dark = Math.min(0.5, y / 1000);
+    homeKvMask.style.background = 'rgba(0,0,0,' + dark.toFixed(3) + ')';
+    if (heroKvBg) heroKvBg.style.filter = 'brightness(' + (1 - dark).toFixed(3) + ')';
+  }
+
   function show(id) {
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === 'screen-' + id));
     window.scrollTo(0, 0);
     if (id !== 'play') stopGame();
-    if (id === 'home') renderHome();
+    if (id === 'home') { renderHome(); updateHomeKv(); }
+  }
+
+  // 回首页并平滑下滑到「给好友挖个坑」卡片：弹窗里的“去挖坑 / 换张地图”等入口统一走这里
+  function goHomeToDig() {
+    closeDialog();
+    stopGame();
+    if ($('#screen-home').classList.contains('active')) renderHome();
+    else show('home');
+    const card = $('#dig-card');
+    if (!card) return;
+    // 等首页布局稳定后再滚动，避免被 show() 的回到顶部覆盖
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const top = Math.max(0, card.getBoundingClientRect().top + window.scrollY - 12);
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+      card.classList.remove('dig-flash');
+      void card.offsetWidth;
+      card.classList.add('dig-flash');
+      setTimeout(() => card.classList.remove('dig-flash'), 1400);
+    }));
   }
 
   let toastTimer;
@@ -65,7 +99,7 @@
   }
   function closeDialog() {
     $('#mask').hidden = true;
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
 
   // 登录前置判断：信息展示外的操作都要先登录
@@ -84,6 +118,20 @@
       { text: '打开快爆', onClick: () => { S.setInApp(true); updateDemoBar(); toast('已在快爆中打开'); next(); } },
       { text: '下载快爆', cls: 'btn-ghost', onClick: () => toast('跳转应用商店下载（模拟）') },
     ]);
+  }
+
+  // 外部任务：弹窗模拟前往，点击领取坑分
+  function externalTask(id, title, body, cta) {
+    needLogin(() => {
+      dialog(title, `<p>${body}</p><p class="muted">原型演示：点击下方按钮模拟完成任务。</p>`, [
+        { text: cta, onClick: () => {
+          const pts = S.complete(id);
+          renderHome();
+          toast(pts ? `任务完成，+${pts} 坑分` : '今天已经完成过啦');
+        } },
+        { text: '取消', cls: 'btn-ghost' },
+      ]);
+    });
   }
 
   // ───────────────────── 首页 ─────────────────────
@@ -128,7 +176,7 @@
       const pic = p.img ? `<img src="${p.img}" alt="${p.name}">` : `<span>${p.icon}</span>`;
       return `<div class="prize">${pic}<p>${p.name}</p></div>`;
     }).join('');
-    $('#ticker').textContent = '🎉 坑神本神 抽中了 10 Q 币　🎉 弹簧侠 抽中了 超级鸡马周边玩偶';
+    renderWinCarousel();
 
     renderTeam();
 
@@ -145,10 +193,45 @@
                : `<div class="mate empty"><span class="ava">+</span><p>待加入</p></div>`;
     }).join('');
     let btns;
-    if (!t) btns = `<button class="btn btn-main" data-action="teamCreate">创建派对房</button>`;
+    if (!t) btns = `<button class="btn btn-main" data-action="teamCreate">组队玩鸡马</button>`;
     else if (t.members.length < 3) btns = `<button class="btn btn-ghost" data-action="teamLeave">退出队伍</button><button class="btn btn-main" data-action="teamInvite">邀请好友（${t.members.length}/3）</button>`;
     else btns = `<button class="btn btn-ghost" disabled>已满员，自动参与锦鲤抽奖</button>`;
-    $('#team').innerHTML = `<div class="team-prize">🎁 锦鲤奖励：超级鸡马周边全家桶 ×3 队 · 上线日开奖</div><div class="mates">${slots}</div><div class="row">${btns}</div>`;
+    $('#team').innerHTML = `<div class="team-prize">🎁 锦鲤奖励：小鸡与小马开服全家桶皮肤 ×3 队 · 上线日开奖</div><div class="mates">${slots}</div><div class="row">${btns}</div>`;
+  }
+
+  // ───────────────────── 中奖轮播 ─────────────────────
+  let winTimer = null, winSwap = null, winIdx = 0, winList = [];
+  function buildWinList() {
+    const me = S.get().nick;
+    let names = S.rankList().map(r => r.nick.replace('（我）', '')).filter(n => n && n !== me);
+    if (!names.length) names = ['坑神本神', '弹簧侠', '锯片收藏家', '羊了个羊'];
+    const prizes = S.PRIZES.map(p => p.name);
+    const n = Math.min(6, Math.max(3, names.length));
+    return Array.from({ length: n }, (_, i) => ({
+      nick: names[i % names.length],
+      prize: prizes[i % prizes.length],
+    }));
+  }
+  function renderWinCarousel() {
+    const item = $('#win-item');
+    if (!item) return;
+    clearInterval(winTimer); winTimer = null;
+    clearTimeout(winSwap); winSwap = null;
+    winList = buildWinList();
+    winIdx = 0;
+    item.classList.remove('out');
+    const paint = w => { item.innerHTML = `<b>${esc(w.nick)}</b> 抽中了 <em>${esc(w.prize)}</em>`; };
+    paint(winList[0]);
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || winList.length < 2) return;
+    winTimer = setInterval(() => {
+      item.classList.add('out');
+      winSwap = setTimeout(() => {
+        winIdx = (winIdx + 1) % winList.length;
+        paint(winList[winIdx]);
+        item.classList.remove('out');
+      }, 260);
+    }, 2800);
   }
 
   // ───────────────────── 选角色 ─────────────────────
@@ -189,6 +272,16 @@
     if (fresh) {
       ctx.traps = [];
       ctx.toolbox = S.rollToolbox().map(type => ({ type, used: false }));
+      ctx.slot4Unlocked = false;
+      ctx.voucherType = null;
+      // 商店购买的一次性陷阱：创建新地图时消耗一张券，直接填入第 4 格
+      const voucher = S.takeTrapVoucher();
+      if (voucher) {
+        ctx.toolbox.push({ type: voucher, used: false });
+        ctx.slot4Unlocked = true;
+        ctx.voucherType = voucher;
+        toast(`已使用一次性陷阱：${G.TRAP_DEFS[voucher].label}`);
+      }
       ctx.selected = ctx.toolbox.findIndex(x => !x.used);
       G.setMap(G.randomSeed());   // 每次新挖坑随机一张地图
     }
@@ -207,16 +300,41 @@
   }
 
   function renderToolbox() {
-    const s = S.get();
     let html = ctx.toolbox.map((it, i) => {
       const d = G.TRAP_DEFS[it.type];
+      const icon = d.iconImg ? `<img class="tool-img" src="${d.iconImg}" alt="">` : `<span>${d.icon}</span>`;
+      const oneTime = i === 3 && ctx.voucherType && it.type === ctx.voucherType;
       return `<button class="tool ${i === ctx.selected ? 'on' : ''} ${it.used ? 'used' : ''}" data-tool="${i}" ${it.used ? 'disabled' : ''} aria-pressed="${i === ctx.selected}">
-        <span>${d.icon}</span>${d.label}${it.type === 'bomb' ? '<em>分享专属</em>' : ''}</button>`;
+        ${icon}${d.label}${oneTime ? '<em>一次性</em>' : ''}</button>`;
     }).join('');
-    if (!s.shared) html += `<button class="tool locked" data-action="lockedSlot"><span>🔒</span>第 4 格<em>分享解锁</em></button>`;
+    if (!ctx.slot4Unlocked) html += `<button class="tool locked" data-action="lockedSlot"><span>🔒</span>第 4 格<em>5爆米花/3分</em></button>`;
     $('#toolbox').innerHTML = html;
     $('#reroll-left').textContent = S.rerollLeft();
     $('#btn-reroll').disabled = !S.canReroll() || ctx.traps.length > 0;
+  }
+
+  // 第 4 格解锁：5 爆米花 或 3 坑分，随机一个与前三个不同的陷阱
+  function unlockSlotDialog() {
+    const s = S.get();
+    dialog('解锁第 4 个陷阱位', `<p>消耗 <b>5 爆米花</b> 或 <b>3 坑分</b>，获得一个陷阱。</p><p class="muted">每次创建新关卡都需要重新解锁。当前爆米花 <b>${s.popcorn || 0}</b> · 坑分 <b>${s.points}</b>。</p>`, [
+      { text: '5 爆米花解锁', keep: true, onClick: () => tryUnlockSlot('popcorn') },
+      { text: '3 坑分解锁', cls: 'btn-ghost', keep: true, onClick: () => tryUnlockSlot('points') },
+      { text: '取消', cls: 'btn-ghost' },
+    ]);
+  }
+  function tryUnlockSlot(currency) {
+    if (ctx.slot4Unlocked) return;
+    const used = new Set(ctx.toolbox.slice(0, 3).map(t => t.type));
+    const pool = G.TRAP_TYPES.filter(t => !used.has(t));
+    const r = S.unlockSlot(currency, pool);
+    if (!r.ok) return toast(r.msg);
+    ctx.slot4Unlocked = true;
+    ctx.toolbox.push({ type: r.type, used: false });
+    ctx.selected = ctx.toolbox.length - 1;
+    closeDialog();
+    renderToolbox();
+    const d = G.TRAP_DEFS[r.type];
+    toast(`解锁成功：${d.icon} ${d.label}`);
   }
 
   function canvasPoint(cv, e) {
@@ -277,7 +395,7 @@
 
   // 三条命：第 1 次死亡免费重来；第 2 次起可分享 / 坑分 / 爆米花换复活；无可换则退回首页
   function reviveGame() { if (!ctx.game) return; ctx.revived = (ctx.revived || 0) + 1; ctx.game.reset(); }
-  function leaveChallenge() { stopGame(); show('home'); }
+  function leaveChallenge() { goHomeToDig(); }
   function onDeadEnd(n) {
     if (ctx.mode !== 'challenge') return reviveGame();
     const s = S.get();
@@ -334,7 +452,7 @@
   function winReward(pts, deaths) {
     if (pts > 0) toast(`+${pts} 坑分已到账`);
     dialog('挑战成功', '<p>接下来想怎么玩？</p>', [
-      { text: '再玩一局（换地图）', onClick: () => { closeDialog(); show('home'); } },
+      { text: '继续挑战地图库', onClick: () => act('playLevelLib') },
       { text: '不够过瘾，自制地图游玩', cls: 'btn-ghost', onClick: () => { closeDialog(); needLogin(() => openCharSelect(() => openEditor(true))); } },
       { text: '晒战绩', cls: 'btn-ghost', onClick: () => shareCard('win', deaths) },
     ]);
@@ -356,7 +474,7 @@
       <p class="big">${lose ? `我被 @${esc(ctx.challenge.author)} 坑死了 <b>${deaths}</b> 次` : `死了 ${deaths} 次，我还是过了 @${esc(ctx.challenge.author)} 的坑`}</p>
       <p class="muted">${lose ? '越惨越好笑，发给朋友一起被坑？' : '谁还敢来坑我？'}</p>`, [
       { text: '分享卡片', onClick: () => needLogin(() => needApp(() => sharePanel(location.href, '惨状卡'))) },
-      { text: '换张地图', cls: 'btn-ghost', onClick: () => { stopGame(); show('home'); } },
+      { text: '换张地图', cls: 'btn-ghost', onClick: () => goHomeToDig() },
     ]);
     playResultAnim(lose ? 'die' : 'win');
   }
@@ -423,7 +541,7 @@
     c2.fillStyle = '#fff'; c2.fillRect(0, 610, 600, 150);
     c2.fillStyle = '#333'; c2.textAlign = 'left';
     c2.font = 'bold 30px sans-serif'; c2.fillText(`埋了 ${level.traps.length} 个陷阱`, 30, 665);
-    c2.font = '22px sans-serif'; c2.fillStyle = '#888'; c2.fillText('好游快爆 ·《超级鸡马》预约中', 30, 710);
+    c2.font = '22px sans-serif'; c2.fillStyle = '#888'; c2.fillText('好游快爆 ·《小鸡与小马：超级派对》预约中', 30, 710);
     // 二维码占位（真实上线由后端生成）
     c2.fillStyle = '#222'; c2.fillRect(450, 625, 120, 120);
     c2.fillStyle = '#fff'; c2.font = '18px sans-serif'; c2.textAlign = 'center'; c2.fillText('扫码挑战', 510, 692);
@@ -440,14 +558,6 @@
       closeDialog();
       toast(`已分享${what}${pts ? `，+${pts} 坑分` : ''}`);
       if (onShared) { onShared(); return; }   // 分享换复活：成功后直接继续挑战
-      // 分享后立即解锁第4陷阱位
-      if (ctx.game && ctx.mode === 'dig') {
-        $('#play-tip').textContent = '分享成功！下次挖坑解锁炸弹';
-      } else if ($('#screen-editor').classList.contains('active')) {
-        ctx.toolbox.push({ type: 'bomb', used: false });
-        renderToolbox();
-        toast('已解锁第 4 个陷阱位 + 炸弹');
-      }
     }));
   }
 
@@ -468,6 +578,7 @@
 
   // ───────────────────── 好友落地页 ─────────────────────
   function openChallenge(level) {
+    ctx.fromLibrary = false;
     ctx.challenge = level;
     ctx.friendNick = level.uid === S.get().uid ? S.randomFriend() : S.get().nick;
     const st = S.levelStat(level.id);
@@ -484,6 +595,32 @@
     G.setMap(level.map || 0);
     show('challenge');
     drawMapPreview();
+    preloadTrapArt(level.traps, () => {
+      if ($('#screen-challenge').classList.contains('active')) drawMapPreview();
+    });
+  }
+
+  // 预加载关卡中机关用到的图片，避免分享预览首帧缺图
+  function preloadTrapArt(traps, cb) {
+    const seen = {}, srcs = [];
+    (traps || []).forEach(t => {
+      const d = G.TRAP_DEFS[t.type];
+      if (!d) return;
+      [d.sprite, d.spriteIdle, d.spriteFire, d.projectileSprite, d.breakSprite].forEach(s => {
+        if (s && !seen[s]) { seen[s] = 1; srcs.push(s); }
+      });
+    });
+    G.preloadAll(srcs, cb || (() => {}));
+  }
+
+  // 地图库直接开玩：跳过好友分享落地页，用当前角色直接进入关卡
+  function startLibraryChallenge(level) {
+    closeDialog();
+    ctx.fromLibrary = true;
+    ctx.challenge = level;
+    ctx.friendNick = level.uid === S.get().uid ? S.randomFriend() : S.get().nick;
+    level.taunt = level.taunt || S.TAUNTS[0];
+    startGame('challenge');
   }
 
   // 落地页地图预览：等比缩放，居中显示完整关卡
@@ -516,13 +653,13 @@
       const pts = S.reserve();
       renderHome();
       if (ctx.game) $('#play-tip').textContent = '预约成功！';
-      dialog('预约成功 🎉', `<p>+${pts} 坑分，上线后将通过快爆消息提醒你领取游戏礼包。</p><p class="muted">专属陷阱【炸弹】改为分享解锁：把坑友链接或惨状卡片分享出去即可获得。</p>`, [{ text: '去挖坑', onClick: () => { if (!ctx.game && !$('#screen-editor').classList.contains('active')) act('startDig'); } }, { text: '好的', cls: 'btn-ghost' }]);
+      dialog('预约成功 🎉', `<p>+${pts} 坑分，上线后将通过快爆消息提醒你领取游戏礼包。</p><p class="muted">第 4 个陷阱位可在每次创建关卡时解锁：消耗 5 爆米花或 3 坑分，随机获得一个与前三个不同的陷阱。</p>`, [{ text: '去挖坑', onClick: goHomeToDig }, { text: '好的', cls: 'btn-ghost' }]);
     }));
   }
 
   function myLevels() {
     const s = S.get();
-    if (!s.levels.length) return dialog('我的坑', '<p>还没挖过坑，快去坑一个好友。</p>', [{ text: '开始挖坑', onClick: () => act('startDig') }]);
+    if (!s.levels.length) return dialog('我的坑', '<p>还没挖过坑，快去坑一个好友。</p>', [{ text: '开始挖坑', onClick: goHomeToDig }]);
     const rows = s.levels.map(l => {
       const st = S.levelStat(l.id);
       return `<li><div><b>${charName(l.charId)} · ${l.traps.length} 个陷阱</b>
@@ -530,7 +667,7 @@
         ${st.victims.length ? `<span class="muted">受害者：${st.victims.map(esc).join('、')}</span>` : ''}</div>
         <button class="btn btn-sm btn-main" data-relink="${l.id}">再分享</button></li>`;
     }).join('');
-    dialog('我的坑 · 战报', `<p class="hl">你的坑已坑死 ${S.totalVictims()} 人</p><ul class="lv-list">${rows}</ul>`, [{ text: '再挖一个', onClick: () => act('startDig') }]);
+    dialog('我的坑 · 战报', `<p class="hl">你的坑已坑死 ${S.totalVictims()} 人</p><ul class="lv-list">${rows}</ul>`, [{ text: '再挖一个', onClick: goHomeToDig }]);
     document.querySelectorAll('[data-relink]').forEach(b => b.addEventListener('click', () => {
       const l = s.levels.find(x => x.id === b.dataset.relink);
       posterDialog(l, levelUrl(l));
@@ -540,9 +677,9 @@
   function rules() {
     dialog('活动规则', `<ol class="rules">
       <li>活动时间：游戏上线前 14 天至上线当日（具体以页面公告为准）。</li>
-      <li>挖坑：从道具盒抽 3 个陷阱放入关卡，自测通关后才能发布；分享用户额外获得第 4 个陷阱位与【炸弹】。</li>
+      <li>挖坑：从道具盒抽 3 个陷阱放入关卡，自测通关后才能发布；每次创建关卡可消耗 5 爆米花或 3 坑分解锁第 4 个陷阱位，随机获得一个与前三个不同的陷阱。</li>
       <li>挑战：每次挑战共 3 条命，第 1 次死亡免费重来；第 2 次死亡可分享给好友、用 10 坑分或 5 爆米花兑换复活；第 3 次死亡若坑分和爆米花都不够，只能退回首页换图。通关后可领取坑分，再选择换图再玩，或自制地图挖坑。</li>
-      <li>坑分：预约 +20、发布 +5（每日 3 次）、分享 +2（每日 3 次）、坑死好友 +3（同一好友只计一次，每日 10 人）、通关好友的坑 +5（每日 5 次）、组队成功 +10。</li>
+      <li>坑分：预约 +20、发布 +5（每日 3 次）、分享 +2（每日 3 次）、坑死好友 +3（同一好友只计一次，每日 10 人）、通关坑图 +5（每日 5 次）。</li>
       <li>坑分可在商店兑换或参与抽奖，实物奖励（京东卡、游戏手柄、周边玩偶等）需填写收货地址，请留意活动公告。</li>
       <li>严禁使用模拟器、分身、虚拟号码等方式刷分，一经发现取消资格。</li>
       </ol>`, null, { bottom: true });
@@ -561,7 +698,7 @@
   // 抽一次：扣分 + 弹结果
   function doDraw() {
     const r = S.draw();
-    if (!r.ok) return dialog('坑分不足', `<p>${r.msg}</p><p>去挖坑、分享、通关好友的坑都能赚坑分。</p>`, [{ text: '去赚坑分', onClick: () => act('startDig') }, { text: '知道了', cls: 'btn-ghost' }]);
+    if (!r.ok) return dialog('坑分不足', `<p>${r.msg}</p><p>去挖坑、分享、通关坑图都能赚坑分。</p>`, [{ text: '去赚坑分', onClick: goHomeToDig }, { text: '知道了', cls: 'btn-ghost' }]);
     renderHome();
     dialog('恭喜获得', `<div class="prize-big">${r.prize.img ? `<img src="${r.prize.img}" alt="${r.prize.name}">` : r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: doDraw }, { text: '收下了', cls: 'btn-ghost' }]);
   }
@@ -606,7 +743,35 @@
       case 'rules': rules(); break;
       case 'aboutUs': dialog('关于我们', '<p>好游快爆是主打游戏首发的官方正版游戏下载社区平台。我们与众多游戏平台的不同之处在于我们更注重玩家服务。</p><p>我们是一群游戏爱好者，因此深知玩家的需求和期望，并致力于满足这些需求。我们的目标是成为玩家们信赖和最喜欢的游戏平台，为广大游戏爱好者提供优质的服务。</p>', [{ text: '知道了' }]); break;
       case 'contactUs': dialog('联系我们', '<p>活动相关问题请前往好游快爆 App 内反馈。</p><p class="muted">原型演示：此处为联系方式占位。</p>', [{ text: '知道了' }]); break;
-      case 'userAgreement': dialog('用户协议', '<p>本页面为《超级鸡马》活动原型演示，所有数据均为模拟生成，仅用于交互体验展示。</p><p class="muted">正式上线以实际活动规则为准。</p>', [{ text: '知道了' }]); break;
+      case 'userAgreement': dialog('用户协议', '<p>本页面为《小鸡与小马：超级派对》活动原型演示，所有数据均为模拟生成，仅用于交互体验展示。</p><p class="muted">正式上线以实际活动规则为准。</p>', [{ text: '知道了' }]); break;
+      // 关于好游快爆 App：信纸展开 / 收起
+      case 'toggleAbout': {
+        const letter = $('#about-letter');
+        const btn = document.querySelector('.about-toggle');
+        if (!letter || !btn) break;
+        const open = letter.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.setAttribute('aria-label', open ? '收起全文' : '展开全文');
+        if (!open) {
+          // 收起后把卡片带回视口，避免页面停在被截断的位置
+          const card = letter.closest('.about-card');
+          const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          if (card) card.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+        }
+        break;
+      }
+      case 'aboutFeature': {
+        const name = (el && el.dataset.feature) || '好游快爆';
+        dialog('好游快爆 · ' + name, `<p>原型演示：此处将跳转到好游快爆「${esc(name)}」频道。</p>`, [{ text: '知道了' }]);
+        break;
+      }
+      case 'aboutApp':
+        dialog('了解好游快爆', '<p>好游快爆是主打游戏官服的官方正版游戏下载社区平台，为玩家提供新游抢先玩、热门福利、精品攻略、云游戏和实用工具。</p><p class="muted">原型演示：点击下方按钮模拟前往好游快爆。</p>', [
+          { text: '前往好游快爆', onClick: () => toast('跳转好游快爆（模拟）') },
+          { text: '关闭', cls: 'btn-ghost' },
+        ]);
+        break;
+      case 'coBuild': dialog('马上参与共建', '<p>好游快爆希望和玩家一起，打造真正属于游戏爱好者自己的 APP。</p><p class="muted">原型演示：此处为共建入口占位。</p>', [{ text: '知道了' }]); break;
       case 'mine': mine(); break;
       case 'reserve': doReserve(); break;
       case 'createLevel': closeDialog(); needLogin(() => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); }); break;
@@ -617,44 +782,27 @@
         const rows = lib.map((lv, i) => `<li>
           <div><b>${lv.author}${lv.official ? ' 🏅' : ''}</b><span>${lv.taunt}</span></div>
           <button class="btn btn-sm btn-main" data-playlib="${i}">挑战</button></li>`).join('');
-        dialog('地图库', `<p>从官方和玩家精选关卡中挑选一个挑战：</p><ul class="lv-list">${rows}</ul>`, [{ text: '关闭', cls: 'btn-ghost' }]);
+        dialog('地图库', `<p>从官方和玩家精选关卡中挑选一个坑图挑战，图库每日会随机刷新~</p><ul class="lv-list">${rows}</ul>`, [{ text: '关闭', cls: 'btn-ghost' }]);
       }); break;
       case 'startDig': 
         closeDialog(); 
         needLogin(() => {
-          dialog('开始挖坑', `<p>选择你的挖坑方式：</p>`, [
+          dialog('开始挖坑', `<p>创建自己的关卡，自测通关后就能分享给好友。</p>`, [
             { text: '自己创建关卡', onClick: () => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); } },
-            { text: '挑战别人的关卡', cls: 'btn-ghost', onClick: () => { 
-              const allLevels = S.get().levels;
-              if (!allLevels.length) return dialog('暂无关卡', '<p>还没有其他人发布的关卡，先自己创建一个吧！</p>', [{ text: '知道了' }]);
-              // 随机选一个关卡
-              const level = allLevels[Math.floor(Math.random() * allLevels.length)];
-              openChallenge(level);
-            }},
           ]);
-        }); 
+        });
         break;
       case 'myLevels': needLogin(myLevels); break;
       case 'share': needLogin(() => { const l = S.get().levels[0]; l ? posterDialog(l, levelUrl(l)) : toast('先发布一个坑再分享'); }); break;
-      // 分享解锁【炸弹】：没有坑就先挖一个，有了直接弹分享面板
-      case 'shareForBomb': needLogin(() => {
-        const l = S.get().levels[0];
-        if (l) return posterDialog(l, levelUrl(l));
-        dialog('分享解锁【炸弹】', '<p>把坑友链接或惨状卡片分享出去，即可解锁第 4 个陷阱位与专属陷阱【炸弹】。</p><p class="muted">你还没有发布过坑，先去挖一个吧。</p>', [
-          { text: '去挖坑', onClick: () => { ctx.revengeTo = null; openCharSelect(() => openEditor(true)); } },
-          { text: '知道了', cls: 'btn-ghost' },
-        ]);
-      }); break;
-      case 'demoFriend': {
-        const l = S.get().levels[0];
-        if (!l) return toast('先发布一个坑，再用“模拟好友打开”体验挑战');
-        location.href = levelUrl(l);
-        break;
-      }
+      case 'followWechat': externalTask('wechat', '添加爆爆微信，关注游戏动态抢先知', '添加爆爆微信，关注游戏动态抢先知，即可领取今日坑分。', '已添加，领取坑分'); break;
+      case 'browseForum': externalTask('forum', '小鸡与小马论坛', '前往好游快爆《小鸡与小马：超级派对》论坛，浏览最新攻略和玩家讨论。', '已浏览，领取坑分'); break;
+      case 'popcornShop': externalTask('popcornShop', '爆米花商店', '前往爆米花商店查看更多福利，兑换游戏周边和礼包。', '已前往，领取坑分'); break;
+      case 'mapTool': externalTask('mapTool', '小鸡与小马地图工具', '打开小鸡与小马地图工具，查看关卡地图和陷阱分布。', '已使用，领取坑分'); break;
+      case 'friendTool': externalTask('friendTool', '小鸡与小马交友工具', '使用小鸡与小马交友工具，找到一起互相挖坑的坑友。', '已使用，领取坑分'); break;
       case 'team': case 'teamCreate': needLogin(() => { S.createTeam(); renderTeam(); toast('派对房已创建，邀请好友加入'); }); break;
       case 'teamInvite': {
         const t = S.get().team;
-        dialog('邀请好友组队', `<p>队伍码：<b class="hl">${t.id}</b></p><p class="muted">原型演示：点击“模拟好友加入”。</p>`, [
+        dialog('邀请好友组队', `<p>队伍码：<b class="hl">${t.id}</b></p><p class="muted">邀请快爆新用户加入，满 3 人即可参与锦鲤抽奖。</p>`, [
           { text: '模拟好友加入', onClick: () => { const pts = S.friendJoin(); renderTeam(); toast(pts ? `队伍满员！+${pts} 坑分` : '好友已加入'); } },
           { text: '复制队伍码', cls: 'btn-ghost', keep: true, onClick: () => copyText(t.id) },
         ]);
@@ -664,10 +812,11 @@
       case 'draw': needLogin(() => needApp(() => { doDraw(); })); break;
       case 'openLottery': needLogin(() => needApp(() => { lotteryDialog(); })); break;
       case 'openShop': needLogin(() => needApp(() => { shopDialog(); })); break;
-      case 'lockedSlot': dialog('第 4 个陷阱位', '<p>分享坑友链接或惨状卡片即可解锁第 4 个陷阱位，并获得专属陷阱【炸弹】。</p>', [{ text: '立即分享', onClick: () => act('shareForBomb') }, { text: '知道了', cls: 'btn-ghost' }]); break;
+      case 'lockedSlot': unlockSlotDialog(); break;
       case 'quitPlay': {
         if (ctx.mode === 'test') { stopGame(); openEditor(false); }
         else if (ctx.game && ctx.game.deaths > 0) giveUp();
+        else if (ctx.fromLibrary) { goHomeToDig(); }
         else { stopGame(); openChallenge(ctx.challenge); }
         break;
       }
@@ -719,10 +868,7 @@
     if (playlib) {
       const lib = S.getLevelLibrary();
       const level = lib[+playlib.dataset.playlib];
-      if (level) {
-        closeDialog();
-        openChallenge(level);
-      }
+      if (level) startLibraryChallenge(level);
     }
   });
 
@@ -739,7 +885,10 @@
   $('#btn-reroll').addEventListener('click', () => {
     if (!S.canReroll() || ctx.traps.length) return;
     S.useReroll();
-    ctx.toolbox = S.rollToolbox().map(type => ({ type, used: false }));
+    // 已解锁的第 4 格保留，重抽的前 3 个避开它的类型
+    const bonusType = ctx.slot4Unlocked && ctx.toolbox[3] ? ctx.toolbox[3].type : null;
+    ctx.toolbox = S.rollToolbox(bonusType).map(type => ({ type, used: false }));
+    if (bonusType) ctx.toolbox.push({ type: bonusType, used: false });
     ctx.selected = 0;
     renderToolbox();
     toast('道具盒已重抽');
@@ -757,8 +906,8 @@
   });
   $('#btn-flip').addEventListener('click', () => {
     ctx.flipDir *= -1;
-    ctx.traps.forEach(t => { if (t.type === 'arrow') t.dir = ctx.flipDir; });
-    toast(ctx.flipDir > 0 ? '弩箭朝右射' : '弩箭朝左射');
+    ctx.traps.forEach(t => { if (['arrow', 'cannon', 'flame', 'oneway'].includes(t.type)) t.dir = ctx.flipDir; });
+    toast(ctx.flipDir > 0 ? '机关朝右' : '机关朝左');
   });
   $('#btn-test').addEventListener('click', () => {
     if (!ctx.traps.length) return toast('至少放一个陷阱，不然就不叫坑了');
@@ -792,6 +941,12 @@
 
   // ───────────────────── 启动 ─────────────────────
   updateDemoBar();
+  updateHomeKv();
+  let kvRaf = 0;
+  window.addEventListener('scroll', () => {
+    if (kvRaf) return;
+    kvRaf = requestAnimationFrame(() => { kvRaf = 0; updateHomeKv(); });
+  }, { passive: true });
   const lv = new URLSearchParams(location.search).get('lv');
   const level = lv && G.decodeLevel(lv);
   if (level) openChallenge(level);

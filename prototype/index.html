@@ -3,24 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-  <title>超级鸡马 · 给好友挖个坑</title>
-  <meta name="description" content="《超级鸡马》快爆专属活动：搭一个坑，看好友能不能过。预约领复仇道具。">
+  <title>小鸡与小马：超级派对 · 给好友挖个坑</title>
+  <meta name="description" content="《小鸡与小马：超级派对》快爆专属活动：搭一个坑，看好友能不能过。预约领复仇道具。">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="app">
     <!-- ───────── 首页 ───────── -->
     <section class="screen active" id="screen-home" aria-label="活动首页">
-      <header class="kv">
-        <img class="kv-bg" src="assets/img/kv-new.png" alt="小鸡与小马 超级派对">
+      <!-- 全屏头图背景：固定在页面底层，卡片缝隙透出（裁剪在手机宽度内） -->
+      <div class="home-bg-clip" aria-hidden="true">
+        <div class="home-bg">
+          <div class="kv-mask" id="kv-mask"></div>
+        </div>
+      </div>
+
+      <!-- 头图右上角按钮：独立悬浮层，内容覆盖时仍在最上层 -->
+      <div class="kv-tools">
         <button class="kv-rule" data-action="rules">规则</button>
         <button class="kv-mine" data-action="mine">我的奖励</button>
         <p class="kv-count">已有 <b id="join-count">0</b> 人参与</p>
+      </div>
+
+      <header class="kv">
+        <img class="kv-bg" src="assets/img/kv-new.png" alt="小鸡与小马：超级派对">
       </header>
 
+      <div class="home-content">
       <div class="card reserve-card">
         <div class="reserve-info">
-          <h2>预约《超级鸡马》</h2>
+          <h2>预约《小鸡与小马：<span class="nowrap">超级派对》</span></h2>
           <p>预约即得 <b>20 坑分</b><br>
           <small>上线后凭预约身份领取游戏内外礼包</small></p>
         </div>
@@ -32,7 +44,7 @@
         <div class="milestone" id="milestone"></div>
       </div>
 
-      <div class="card dig-card">
+      <div class="card dig-card" id="dig-card">
         <h3 class="card-title">给好友挖个坑 <small>自己能过，好友才能挑战</small></h3>
         <div class="dig-stats">
           <div><b id="stat-levels">0</b><span>我挖的坑</span></div>
@@ -58,9 +70,13 @@
 
       <div class="card">
         <h3 class="card-title">派对抽奖 <small>10 坑分 / 次</small></h3>
+        <div class="win-carousel" aria-label="中奖播报">
+          <span class="win-badge" aria-hidden="true">🎉</span>
+          <div class="win-viewport" aria-live="polite"><div class="win-item" id="win-item"></div></div>
+          <span class="win-live" aria-hidden="true"><i></i>实时</span>
+        </div>
         <div class="lottery" id="lottery"></div>
         <button class="btn btn-main" data-action="draw">抽一次</button>
-        <div class="ticker" id="ticker" aria-live="polite"></div>
       </div>
 
       <div class="card">
@@ -73,15 +89,74 @@
         <ol class="rank" id="rank"></ol>
       </div>
 
-      <!-- 好游快爆底部品宣 -->
-      <div class="brand-footer">
-        <p class="brand-logo-text">好游快爆</p>
-        <p class="brand-slogan">好玩的游戏 爆款抢先玩</p>
-        <p class="brand-links"><a href="#" data-action="aboutUs">关于我们</a><span>·</span><a href="#" data-action="contactUs">联系我们</a><span>·</span><a href="#" data-action="userAgreement">用户协议</a></p>
-        <p class="brand-copyright">© 2026 好游快爆 版权所有</p>
+      <!-- 关于好游快爆 App：信纸可展开/收起 -->
+      <section class="about-card" aria-label="关于好游快爆APP">
+        <h2 class="about-title">关于好游快爆APP</h2>
+
+        <div class="about-letter-wrap">
+          <div class="about-letter" id="about-letter">
+            <svg class="about-stamp" viewBox="0 0 100 100" aria-hidden="true">
+              <defs><path id="about-stamp-arc" d="M14 50a36 36 0 0 1 72 0"/></defs>
+              <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="50" cy="50" r="33" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
+              <text fill="currentColor" font-size="7" letter-spacing="0.8"><textPath href="#about-stamp-arc" startOffset="50%" text-anchor="middle">HAO YOU KUAI BAO</textPath></text>
+              <path d="M34 55c-4-6 0-12 6-12 1-4 6-6 9-4 3-2 8 0 9 4 5 0 8 5 6 10 2 5-3 9-8 8-4 3-10 2-13-1-4 1-8-1-9-5Z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <circle cx="43" cy="54" r="2" fill="currentColor"/><circle cx="57" cy="54" r="2" fill="currentColor"/>
+              <path d="M47 61c2 2 5 2 7 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+            <p class="about-to">TO爆友:</p>
+            <p>好游快爆是一个主打游戏官服的官方正版游戏下载社区平台。我们与众多游戏平台的不同之处在于我们更注重玩家服务。我们是一群游戏爱好者，因此深知玩家的需求和期望，并致力于满足这些需求。我们的目标是成为玩家最信赖和最喜爱的游戏平台，为广大游戏爱好者提供优质的服务。</p>
+            <p>我们希望和玩家们一起打造真正属于游戏爱好者自己的APP！ <a class="about-link" href="#" data-action="coBuild">马上参与共建&gt;&gt;</a></p>
+            <p class="about-from">From：好游快爆团队</p>
+          </div>
+          <button class="about-toggle" type="button" data-action="toggleAbout" aria-expanded="false" aria-controls="about-letter" aria-label="展开全文">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div class="about-features">
+          <button class="about-feature" type="button" data-action="aboutFeature" data-feature="新游抢先玩">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7 10.5v4M5 12.5h4"/><circle cx="16" cy="11" r="1" fill="currentColor" stroke="none"/><circle cx="18" cy="14" r="1" fill="currentColor" stroke="none"/></svg></span>
+            <span class="label">新游抢先玩</span>
+          </button>
+          <button class="about-feature" type="button" data-action="aboutFeature" data-feature="热门游戏福利">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M3 12h18M12 8v13"/><path d="M12 8c-2.6 0-4.5-1.2-4.5-2.6S9.4 3.4 10.3 4.6 12 8 12 8Zm0 0c2.6 0 4.5-1.2 4.5-2.6S14.6 3.4 13.7 4.6 12 8 12 8Z"/></svg></span>
+            <span class="label">热门游戏福利</span>
+          </button>
+          <button class="about-feature" type="button" data-action="aboutFeature" data-feature="精品游戏攻略">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-4a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h5z"/></svg></span>
+            <span class="label">精品游戏攻略</span>
+          </button>
+          <button class="about-feature" type="button" data-action="aboutFeature" data-feature="快爆云游戏">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 11 3.5 3.5 0 0 0 7 18Z"/><path d="M9 12.5v3M7.5 14h3"/><circle cx="16" cy="13" r=".9" fill="currentColor" stroke="none"/><circle cx="17.5" cy="14.8" r=".9" fill="currentColor" stroke="none"/></svg></span>
+            <span class="label">快爆云游戏</span>
+          </button>
+          <button class="about-feature" type="button" data-action="aboutFeature" data-feature="优质创作内容">
+            <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2.5l4 3 4-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="13.5" r="8" fill="currentColor"/><text x="12" y="17.2" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff">优</text></svg></span>
+            <span class="label">优质创作内容</span>
+          </button>
+          <button class="about-feature" type="button" data-action="aboutFeature" data-feature="实用游戏工具">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18M10 13v2h4v-2"/></svg></span>
+            <span class="label">实用游戏工具</span>
+          </button>
+        </div>
+
+        <button class="about-cta" type="button" data-action="aboutApp">
+          <svg class="about-play" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M10 8.3l6 3.7-6 3.7z" fill="#fff"/></svg>
+          了解快爆，从这里开始
+        </button>
+      </section>
+
+      <div class="about-footer">
+        <div class="about-brand">
+          <img class="about-brand-lockup" src="assets/img/haoyou-logo-lockup.png" alt="好游快爆 · 一个懂玩家的游戏平台">
+        </div>
+        <p class="about-links"><a href="#" data-action="aboutUs">关于我们</a><span>·</span><a href="#" data-action="contactUs">联系我们</a><span>·</span><a href="#" data-action="userAgreement">用户协议</a></p>
+        <p class="about-copy">Copyright© 2009-2026 3839.com All Rights Reserved<br>厦门纯游互动科技有限公司 版权所有</p>
       </div>
 
       <footer class="foot">活动最终解释权归好游快爆所有 · 原型演示，数据均为模拟</footer>
+      </div><!-- /home-content -->
     </section>
 
     <!-- ───────── 选角色 ───────── -->
@@ -101,7 +176,7 @@
       <div class="row">
         <button class="btn btn-ghost" id="btn-map">换地图</button>
         <button class="btn btn-ghost" id="btn-reroll">重抽道具（<span id="reroll-left">1</span>）</button>
-        <button class="btn btn-ghost" id="btn-flip">弩箭换方向</button>
+        <button class="btn btn-ghost" id="btn-flip">机关换方向</button>
       </div>
       <div class="row">
         <button class="btn btn-main" id="btn-test">试玩自测</button>
@@ -125,8 +200,8 @@
     <section class="screen" id="screen-challenge" aria-label="好友挑战">
       <!-- 顶部品牌区 -->
       <header class="share-head">
-        <img class="share-kv" src="assets/img/kv.webp" alt="小鸡与小马 超级派对">
-        <img class="share-logo" src="assets/img/logo.webp" alt="小鸡与小马 超级派对">
+        <img class="share-kv" src="assets/img/kv.webp" alt="小鸡与小马：超级派对">
+        <img class="share-logo" src="assets/img/logo.webp" alt="小鸡与小马：超级派对">
         <p class="share-title">最佳损友</p>
       </header>
 
@@ -161,7 +236,7 @@
 
       <!-- 活动引导：抽奖 + 坑分商店 -->
       <div class="share-promo">
-        <p class="share-promo-title">小鸡与小马：超级派对 热身活动已开启</p>
+        <p class="share-promo-title">《小鸡与小马：超级派对》热身活动已开启</p>
         <p class="share-promo-sub">前往好游快爆参与赢好礼</p>
         <div class="share-funs">
           <button class="share-fun" data-action="openLottery">

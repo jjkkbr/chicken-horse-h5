@@ -112,6 +112,43 @@ test('炸弹接近后延时爆炸', () => {
   assert.strictEqual(deaths, 1);
 });
 
+test('加农炮会发射炮弹并击杀角色', () => {
+  const g = new G.Game(null, { assets: A, charId: 'chicken', traps: [{ type: 'cannon', x: 160, y: 900, dir: -1 }] });
+  let deaths = 0; g.onDeath = n => { deaths = n; };
+  for (let i = 0; i < 240 && !deaths; i++) g.step(1 / 60);
+  assert.strictEqual(deaths, 1);
+});
+
+test('喷火器激活时形成击杀区域', () => {
+  const g = new G.Game(null, { assets: A, charId: 'chicken', traps: [{ type: 'flame', x: 150, y: 900, dir: -1 }] });
+  let deaths = 0; g.onDeath = n => { deaths = n; };
+  g.trapState[0].phase = 0;
+  g.step(1 / 60);
+  assert.strictEqual(deaths, 1);
+});
+
+test('单向门只允许沿设定方向穿过', () => {
+  const blocked = new G.Game(null, { assets: A, charId: 'chicken', traps: [{ type: 'oneway', x: 200, y: 900, dir: -1 }] });
+  blocked.input.right = true;
+  for (let i = 0; i < 150; i++) blocked.step(1 / 60);
+  assert.ok(blocked.p.x < 190, '从阻挡侧过不去 x=' + blocked.p.x);
+  const allowed = new G.Game(null, { assets: A, charId: 'chicken', traps: [{ type: 'oneway', x: 200, y: 900, dir: 1 }] });
+  allowed.input.right = true;
+  for (let i = 0; i < 150; i++) allowed.step(1 / 60);
+  assert.ok(allowed.p.x > 200, '从允许侧可以过去 x=' + allowed.p.x);
+});
+
+test('蜂巢会生成蜜蜂', () => {
+  const g = new G.Game(null, { assets: A, charId: 'chicken', traps: [{ type: 'beehive', x: 300, y: 900 }] });
+  for (let i = 0; i < 120; i++) g.step(1 / 60);
+  assert.ok(g.bees.length > 0, 'bees=' + g.bees.length);
+});
+
+test('新机关追加在旧类型之后，旧关卡索引不变', () => {
+  assert.deepStrictEqual(G.TRAP_TYPES.slice(0, 6), ['saw', 'arrow', 'spring', 'board', 'honey', 'bomb']);
+  assert.deepStrictEqual(G.TRAP_TYPES.slice(6), ['cannon', 'flame', 'oneway', 'beehive']);
+});
+
 test('起点/终点附近不能放陷阱', () => {
   assert.ok(!G.canPlace(50, 900));
   assert.ok(!G.canPlace(700, 250));
@@ -130,15 +167,19 @@ test('关卡链接编解码往返一致，并过滤非法数据', () => {
   assert.strictEqual(G.decodeLevel(bad).traps.length, 0, '起点上的陷阱被过滤');
 });
 
-test('预约：+20 坑分、只能一次、解锁炸弹格', () => {
+test('预约：+20 坑分、只能一次；第 4 格改为花费解锁', () => {
   S.reset();
+  assert.strictEqual(S.rollToolbox().length, 3);
   assert.ok(!S.rollToolbox().includes('bomb'));
   assert.strictEqual(S.reserve(), 20);
   assert.strictEqual(S.reserve(), 0);
   assert.strictEqual(S.get().points, 20);
-  const box = S.rollToolbox();
-  assert.strictEqual(box.length, 4);
-  assert.strictEqual(box[3], 'bomb');
+  const r = S.unlockSlot('points', ['cannon']);
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.type, 'cannon');
+  assert.strictEqual(S.get().points, 17);
+  const r2 = S.unlockSlot('popcorn', ['cannon']);
+  assert.strictEqual(r2.ok, false, '爆米花不足时不能解锁');
 });
 
 test('发布任务每日上限 3 次', () => {
@@ -158,20 +199,23 @@ test('坑死好友按昵称去重计分，通关计任务', () => {
   assert.strictEqual(S.totalVictims(), 2);
 });
 
-test('商店：坑分不足 / 已抢完 / 兑换成功扣分', () => {
+test('商店：坑分不足 / 兑换一次性陷阱 / 扣分', () => {
   S.reset();
-  assert.ok(!S.exchange('frame').ok);
+  assert.ok(!S.exchange('trap_cannon').ok);
   S.reserve();
-  assert.strictEqual(S.exchange('zebra').msg, '已抢完');
-  const r = S.exchange('frame');
-  assert.ok(r.ok);
+  assert.strictEqual(S.exchange('trap_cannon').ok, true);
+  assert.strictEqual(S.get().points, 10);
+  assert.strictEqual(S.takeTrapVoucher(), 'cannon');
+  assert.strictEqual(S.takeTrapVoucher(), null);
+  assert.strictEqual(S.exchange('trap_flame').ok, true);
   assert.strictEqual(S.get().points, 0);
+  assert.ok(!S.exchange('trap_beehive').ok);
 });
 
 test('抽奖扣 10 分并按权重出奖', () => {
   S.reset(); S.reserve();
   assert.strictEqual(S.draw(() => 0).prize.id, 'jd50');
-  assert.strictEqual(S.draw(() => 0.999).prize.id, 'cloud');
+  assert.strictEqual(S.draw(() => 0.999).prize.id, 'skin');
   assert.strictEqual(S.get().points, 0);
   assert.ok(!S.draw().ok);
 });
