@@ -46,6 +46,10 @@ button:disabled { cursor: not-allowed; }
 .screen { display: none; }
 .screen.active { display: block; animation: fade .25s ease; }
 @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* 首页不能做入场动画：fade 里的 transform 会给 .screen 造出包含块，里面的
+   .home-bg-clip（position: fixed）就改成相对整屏 4789px 定位，背景按那个高度做
+   cover，刷新瞬间是另一张裁剪，250ms 后才跳回视口尺寸——就是「背景闪一下」 */
+#screen-home.active { animation: none; }
 
 /* KV */
 .home-bg-clip { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; overflow: hidden; z-index: 0; pointer-events: none; }

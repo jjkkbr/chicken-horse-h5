@@ -6,6 +6,10 @@
   <title>小鸡与小马：超级派对 · 给好友挖个坑</title>
   <meta name="description" content="《小鸡与小马：超级派对》快爆专属活动：搭一个坑，看好友能不能过。预约领复仇道具。">
   <link rel="icon" type="image/png" href="assets/img/haoyou-logo.png">
+  <!-- 首屏两张关键资源提前拉：头图既是 <img> 又是 .home-bg 的 CSS 背景，
+       字体走 swap，不预载会先用系统字排一遍再重排；两者都会让首帧闪一下 -->
+  <link rel="preload" as="image" href="assets/img/kv-new.webp" fetchpriority="high">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/ZCOOLKuaiLe-subset.woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>

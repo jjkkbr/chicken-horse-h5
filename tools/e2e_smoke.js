@@ -106,6 +106,15 @@ async function navigate(url) {
   check(warm.rewardBg === 'rgb(253, 248, 239)', '坑王榜奖励卡改用米白卡面、不再是纯白块：' + warm.rewardBg);
   check(/rgb\(254, 251, 244\)/.test(warm.reserveBg), '预约卡改为暖米白渐变：' + warm.reserveBg.slice(0, 46));
   check(warm.doneBg === 'rgb(239, 229, 210)' && warm.doneLine === 'rgb(201, 184, 150)', '置灰按钮改暖灰色阶（' + warm.doneBg + ' / ' + warm.doneLine + '）');
+  // 首屏不能挂入场动画：.screen 上的 transform 会给 position: fixed 的 .home-bg-clip 造出包含块，
+  // 背景按整页高度（4000+px）做 cover，刷新瞬间是另一张裁剪，250ms 后才跳回视口尺寸 → 「背景闪一下」
+  const firstPaint = await evalJs(`(()=>{
+    const home=document.getElementById('screen-home'), clip=document.querySelector('.home-bg-clip');
+    const r=clip.getBoundingClientRect();
+    return {anim:home.getAnimations().length, clipH:Math.round(r.height), clipPos:getComputedStyle(clip).position, vh:innerHeight};
+  })()`);
+  check(firstPaint.anim === 0, '首页不挂入场动画（祖先 transform 会给 fixed 背景层换锚点）');
+  check(firstPaint.clipPos === 'fixed' && Math.abs(firstPaint.clipH - firstPaint.vh) <= 2, '首屏背景层高度恒等于视口（' + firstPaint.clipH + ' / ' + firstPaint.vh + '）');
   // 预约主 CTA：文案固定，直接用设计切图（@2x 293×243，390 宽下 104 CSS 宽），含鸡头探头
   const cta = await evalJs(`(()=>{const i=document.querySelector('#btn-reserve img');if(!i)return null;return {nw:i.naturalWidth,nh:i.naturalHeight,w:i.offsetWidth,h:i.offsetHeight}})()`);
   check(!!cta && cta.nw === 293 && Math.abs(cta.w - 104) <= 2 && Math.abs(cta.h / cta.w - 243 / 293) < 0.02, '预约 CTA 用切图 ' + (cta ? cta.w + '×' + cta.h : '缺失') + '（@2x ' + (cta ? cta.nw + '×' + cta.nh : '缺失') + '）');
