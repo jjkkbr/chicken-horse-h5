@@ -145,6 +145,9 @@
       if (s.reserved) return 0;
       s.reserved = true;
       s.globalReserveBase += 1;
+      // 预约专属陷阱【炸弹】：发 1 张一次性券，建新关卡时自动填入第 4 格
+      if (!s.trapVouchers) s.trapVouchers = {};
+      s.trapVouchers.bomb = (s.trapVouchers.bomb || 0) + 1;
       return completeTask('reserve');
     },
     globalReserve: () => s.globalReserveBase,

@@ -167,13 +167,16 @@ test('关卡链接编解码往返一致，并过滤非法数据', () => {
   assert.strictEqual(G.decodeLevel(bad).traps.length, 0, '起点上的陷阱被过滤');
 });
 
-test('预约：+20 坑分、只能一次；第 4 格改为花费解锁', () => {
+test('预约：+20 坑分、送炸弹券、只能一次；第 4 格改为花费解锁', () => {
   S.reset();
   assert.strictEqual(S.rollToolbox().length, 3);
   assert.ok(!S.rollToolbox().includes('bomb'));
   assert.strictEqual(S.reserve(), 20);
   assert.strictEqual(S.reserve(), 0);
   assert.strictEqual(S.get().points, 20);
+  assert.strictEqual(S.get().trapVouchers.bomb, 1, '预约送 1 张炸弹券');
+  assert.strictEqual(S.takeTrapVoucher(), 'bomb', '建新关卡时取用炸弹券');
+  assert.strictEqual(S.takeTrapVoucher(), null, '券只能用一次');
   const r = S.unlockSlot('points', ['cannon']);
   assert.strictEqual(r.ok, true);
   assert.strictEqual(r.type, 'cannon');
@@ -203,6 +206,7 @@ test('商店：坑分不足 / 兑换一次性陷阱 / 扣分', () => {
   S.reset();
   assert.ok(!S.exchange('trap_cannon').ok);
   S.reserve();
+  assert.strictEqual(S.takeTrapVoucher(), 'bomb', '预约送的炸弹券先被取用');
   assert.strictEqual(S.exchange('trap_cannon').ok, true);
   assert.strictEqual(S.get().points, 10);
   assert.strictEqual(S.takeTrapVoucher(), 'cannon');
