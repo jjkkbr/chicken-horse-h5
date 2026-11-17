@@ -39,6 +39,8 @@
     const dark = Math.min(0.5, y / 1000);
     homeKvMask.style.background = 'rgba(0,0,0,' + dark.toFixed(3) + ')';
     if (heroKvBg) heroKvBg.style.filter = 'brightness(' + (1 - dark).toFixed(3) + ')';
+    // 滚过首屏后收起悬浮的「规则 / 我的奖励」：白底贴纸压在正文上会挡住文案
+    document.body.classList.toggle('kv-tools-away', y > 420);
   }
 
   function show(id) {
@@ -140,7 +142,8 @@
     $('#join-count').textContent = S.joinCount().toLocaleString();
     $('#global-reserve').textContent = S.globalReserve().toLocaleString();
     const rb = $('#btn-reserve');
-    rb.textContent = s.reserved ? '已预约' : '立即预约';
+    // 未预约用切图（文字烘焙在图里），已预约切成 CSS 置灰态
+    rb.classList.toggle('is-done', s.reserved);
     rb.disabled = s.reserved;
     $('#stat-levels').textContent = s.levels.length;
     $('#stat-victims').textContent = S.totalVictims();
@@ -161,20 +164,12 @@
     }).join('');
 
     // 商店
-    $('#shop').innerHTML = S.SHOP.map(it => {
-      const left = S.stockLeft(it.id);
-      // 图片优先级：pic 直接路径 > skin 走 manifest > emoji
-      const src = it.pic || (it.skin && A.skins[it.skin]) || null;
-      const pic = src ? `<img src="${src}" alt="">` : `<span class="icon">${it.icon}</span>`;
-      const label = left > 0 ? `${it.cost} 坑分兑换` : it.restock ? '补仓中' : '已抢完';
-      return `<div class="shop-item"><div class="pic">${pic}</div><p>${it.name}</p>
-        <button class="btn btn-sm ${left > 0 ? 'btn-lime' : 'btn-done'}" data-shop="${it.id}" ${left > 0 ? '' : 'disabled'}>${label}</button></div>`;
-    }).join('');
+    $('#shop').innerHTML = S.SHOP.map(shopCard).join('');
 
     // 抽奖奖池
     $('#lottery').innerHTML = S.PRIZES.map(p => {
       const pic = p.img ? `<img src="${p.img}" alt="${p.name}">` : `<span>${p.icon}</span>`;
-      return `<div class="prize">${pic}<p>${p.name}</p></div>`;
+      return `<div class="prize${p.lose ? ' lose' : ''}">${pic}<p>${p.name}</p></div>`;
     }).join('');
     renderWinCarousel();
 
@@ -205,7 +200,7 @@
     const me = S.get().nick;
     let names = S.rankList().map(r => r.nick.replace('（我）', '')).filter(n => n && n !== me);
     if (!names.length) names = ['坑神本神', '弹簧侠', '锯片收藏家', '羊了个羊'];
-    const prizes = S.PRIZES.map(p => p.name);
+    const prizes = S.PRIZES.filter(p => !p.lose).map(p => p.name);   // 中奖播报不播「未中奖」
     const n = Math.min(6, Math.max(3, names.length));
     return Array.from({ length: n }, (_, i) => ({
       nick: names[i % names.length],
@@ -675,14 +670,26 @@
   }
 
   function rules() {
+    const rateText = w => {
+      const v = w / S.prizeTotal() * 100;
+      return (Number.isInteger(v) ? v : v.toFixed(2)) + '%';
+    };
+    const rateRows = S.PRIZES.map(p => `<tr><td>${p.name}</td><td>${rateText(p.weight)}</td></tr>`).join('');
     dialog('活动规则', `<ol class="rules">
-      <li>活动时间：游戏上线前 14 天至上线当日（具体以页面公告为准）。</li>
+      <li>活动时间：2027/1/1 - 2027/1/15（具体以页面公告为准）。</li>
       <li>挖坑：从道具盒抽 3 个陷阱放入关卡，自测通关后才能发布；每次创建关卡可消耗 5 爆米花或 3 坑分解锁第 4 个陷阱位，随机获得一个与前三个不同的陷阱。</li>
       <li>挑战：每次挑战共 3 条命，第 1 次死亡免费重来；第 2 次死亡可分享给好友、用 10 坑分或 5 爆米花兑换复活；第 3 次死亡若坑分和爆米花都不够，只能退回首页换图。通关后可领取坑分，再选择换图再玩，或自制地图挖坑。</li>
       <li>坑分：预约 +20、发布 +5（每日 3 次）、分享 +2（每日 3 次）、坑死好友 +3（同一好友只计一次，每日 10 人）、通关坑图 +5（每日 5 次）。</li>
-      <li>坑分可在商店兑换或参与抽奖，实物奖励（京东卡、游戏手柄、周边玩偶等）需填写收货地址，请留意活动公告。</li>
+      <li>抽奖：每次消耗 10 坑分，奖池与中奖概率见下方表格；实物奖励（手机、胶卷相机、京东卡、游戏手柄、周边玩偶）需填写收货地址，请留意活动公告。</li>
+      <li>坑分可在商店兑换头像框、换皮壁纸与一次性陷阱：头像框与换皮壁纸为一次性商品，每个用户限兑 1 次；陷阱券可重复兑换，用于自制地图。兑换后不支持退换。</li>
       <li>严禁使用模拟器、分身、虚拟号码等方式刷分，一经发现取消资格。</li>
-      </ol>`, null, { bottom: true });
+      </ol>
+      <h4 class="rules-sub">奖励中奖概率</h4>
+      <table class="rate-table">
+        <thead><tr><th>奖励名称</th><th>中奖概率</th></tr></thead>
+        <tbody>${rateRows}</tbody>
+      </table>
+      <p class="rules-note">概率为理论值，单次抽奖结果随机，不代表实际手气；未中奖不额外扣除抽奖次数。奖品数量有限，发完即止。</p>`, null, { bottom: true });
   }
 
   function mine() {
@@ -700,6 +707,12 @@
     const r = S.draw();
     if (!r.ok) return dialog('坑分不足', `<p>${r.msg}</p><p>去挖坑、分享、通关坑图都能赚坑分。</p>`, [{ text: '去赚坑分', onClick: goHomeToDig }, { text: '知道了', cls: 'btn-ghost' }]);
     renderHome();
+    if (r.prize.lose) {
+      return dialog('很遗憾', `<div class="prize-big"><img src="${r.prize.img}" alt="未中奖"></div><p class="big">未中奖</p><p class="muted">10 坑分已消耗，再抽一次说不定就中了。</p>`, [
+        { text: '再抽一次', onClick: doDraw },
+        { text: '知道了', cls: 'btn-ghost' },
+      ]);
+    }
     dialog('恭喜获得', `<div class="prize-big">${r.prize.img ? `<img src="${r.prize.img}" alt="${r.prize.name}">` : r.prize.icon}</div><p class="big">${r.prize.name}</p><p class="muted">奖励已放入“我的奖励”。</p>`, [{ text: '再抽一次', onClick: doDraw }, { text: '收下了', cls: 'btn-ghost' }]);
   }
 
@@ -708,28 +721,34 @@
     const s = S.get();
     const pool = S.PRIZES.map(p => {
       const pic = p.img ? `<img src="${p.img}" alt="${p.name}">` : p.icon;
-      return `<div class="prize">${pic}<p>${p.name}</p></div>`;
+      return `<div class="prize${p.lose ? ' lose' : ''}">${pic}<p>${p.name}</p></div>`;
     }).join('');
     dialog('派对抽奖', `<p class="dlg-sub">可用坑分 <b class="hl">${s.points}</b> · 10 坑分 / 次</p>
       <div class="lottery">${pool}</div>`, [
       { text: '抽一次', onClick: doDraw },
-      { text: '关闭', cls: 'btn-ghost', keep: true },
+      { text: '关闭', cls: 'btn-ghost' },
     ]);
+  }
+
+  // 商店商品卡片：首页与商店弹窗共用；once 商品售出后按钮置灰显示「已兑换」
+  // 图右上角的角标：限兑商品写「限兑 1 次」，陷阱券写「一次性」，共用 .tag-once 一套样式
+  function shopCard(it) {
+    const left = S.stockLeft(it.id);
+    // 图片优先级：pic 直接路径 > skin 走 manifest > emoji
+    const src = it.pic || (it.skin && A.skins[it.skin]) || null;
+    const pic = src ? `<img src="${src}" alt="">` : `<span class="icon">${it.icon}</span>`;
+    const label = left > 0 ? `${it.cost} 坑分兑换` : it.once ? '已兑换' : it.restock ? '补仓中' : '已抢完';
+    const tag = it.once ? '限兑 1 次' : it.tag;
+    return `<div class="shop-item"><div class="pic">${pic}${tag ? `<em class="tag-once">${tag}</em>` : ''}</div><p>${it.name}</p>
+      <button class="btn btn-sm ${left > 0 ? 'btn-lime' : 'btn-done'}" data-shop="${it.id}" ${left > 0 ? '' : 'disabled'}>${label}</button></div>`;
   }
 
   // 坑分商店弹窗：商品网格 + 兑换
   function shopDialog() {
     const s = S.get();
-    const items = S.SHOP.map(it => {
-      const left = S.stockLeft(it.id);
-      const src = it.pic || (it.skin && A.skins[it.skin]) || null;
-      const pic = src ? `<img src="${src}" alt="">` : `<span class="icon">${it.icon}</span>`;
-      const label = left > 0 ? `${it.cost} 坑分兑换` : it.restock ? '补仓中' : '已抢完';
-      return `<div class="shop-item"><div class="pic">${pic}</div><p>${it.name}</p>
-        <button class="btn btn-sm ${left > 0 ? 'btn-lime' : 'btn-done'}" data-shop="${it.id}" ${left > 0 ? '' : 'disabled'}>${label}</button></div>`;
-    }).join('');
+    const items = S.SHOP.map(shopCard).join('');
     dialog('坑分商店', `<p class="dlg-sub">可用坑分 <b class="hl">${s.points}</b> · 消耗坑分兑换好礼</p>
-      <div class="shop">${items}</div>`, [{ text: '关闭', cls: 'btn-ghost', keep: true }]);
+      <div class="shop">${items}</div>`, [{ text: '关闭', cls: 'btn-ghost' }]);
   }
 
   // ───────────────────── 动作分发 ─────────────────────

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>小鸡与小马：超级派对 · 给好友挖个坑</title>
   <meta name="description" content="《小鸡与小马：超级派对》快爆专属活动：搭一个坑，看好友能不能过。预约领复仇道具。">
+  <link rel="icon" type="image/png" href="assets/img/haoyou-logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -26,26 +27,28 @@
       </div>
 
       <header class="kv">
-        <img class="kv-bg" src="assets/img/kv-new.png" alt="小鸡与小马：超级派对">
+        <img class="kv-bg" src="assets/img/kv-new.webp" alt="小鸡与小马：超级派对">
       </header>
 
       <div class="home-content">
       <div class="card reserve-card">
         <div class="reserve-info">
           <h2>预约《小鸡与小马：<span class="nowrap">超级派对》</span></h2>
-          <p>预约即得 <b>20 坑分</b><br>
-          <small>上线后凭预约身份领取游戏内外礼包</small></p>
+          <p>预约即得 <b>20 坑分</b></p>
         </div>
-        <button class="btn btn-main" id="btn-reserve" data-action="reserve">立即预约</button>
+        <button class="cta" id="btn-reserve" data-action="reserve">
+          <img src="assets/img/btn-cta-chicken.webp" width="146" height="122" alt="立即预约">
+          <span class="btn btn-done cta-done">已预约</span>
+        </button>
       </div>
 
       <div class="card">
-        <h3 class="card-title">全服预约里程碑 <small>当前 <b id="global-reserve">0</b> 人预约</small></h3>
+        <h3 class="card-title"><span class="ttl">全服预约里程碑</span> <small>当前 <b id="global-reserve">0</b> 人预约</small></h3>
         <div class="milestone" id="milestone"></div>
       </div>
 
       <div class="card dig-card" id="dig-card">
-        <h3 class="card-title">给好友挖个坑 <small>自己能过，好友才能挑战</small></h3>
+        <h3 class="card-title"><span class="ttl">给好友挖个坑</span> <small>自己能过，好友才能挑战</small></h3>
         <div class="dig-stats">
           <div><b id="stat-levels">0</b><span>我挖的坑</span></div>
           <div><b id="stat-victims">0</b><span>坑死好友</span></div>
@@ -59,17 +62,17 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">每日任务 <small>完成得坑分</small></h3>
+        <h3 class="card-title"><span class="ttl">每日任务</span> <small>完成得坑分</small></h3>
         <ul class="task-list" id="task-list"></ul>
       </div>
 
       <div class="card">
-        <h3 class="card-title">坑分商店 <small>消耗坑分兑换好礼</small></h3>
+        <h3 class="card-title"><span class="ttl">坑分商店</span> <small>消耗坑分兑换好礼</small></h3>
         <div class="shop" id="shop"></div>
       </div>
 
       <div class="card">
-        <h3 class="card-title">派对抽奖 <small>10 坑分 / 次</small></h3>
+        <h3 class="card-title"><span class="ttl">派对抽奖</span> <small>10 坑分 / 次</small></h3>
         <div class="win-carousel" aria-label="中奖播报">
           <span class="win-badge" aria-hidden="true">🎉</span>
           <div class="win-viewport" aria-live="polite"><div class="win-item" id="win-item"></div></div>
@@ -80,12 +83,18 @@
       </div>
 
       <div class="card">
-        <h3 class="card-title">派对房 · 3 人组队 <small>满员参与锦鲤抽奖</small></h3>
+        <h3 class="card-title"><span class="ttl">派对房 · 3 人组队</span> <small>满员参与锦鲤抽奖</small></h3>
         <div class="team" id="team"></div>
       </div>
 
+      <!-- 坑王榜奖励：一整块奖励图（图内含标题、前三名卡片与 4~100 名列表） -->
+      <div class="card card-reward">
+        <img class="rank-reward" src="assets/img/rank-reward.webp" width="750" height="830" loading="lazy"
+             alt="坑王榜奖励：第 1 名 1000 元京东卡 + 周边套装，第 2 名 800 元，第 3 名 500 元，第 4 名 300 元，第 5 名 100 元，前 100 名均可获得限定勋章「最佳损友」">
+      </div>
+
       <div class="card">
-        <h3 class="card-title">坑王榜 <small>按坑死好友人数排名</small></h3>
+        <h3 class="card-title"><span class="ttl">坑王榜</span> <small>按坑死好友人数排名</small></h3>
         <ol class="rank" id="rank"></ol>
       </div>
 
@@ -149,7 +158,7 @@
 
       <div class="about-footer">
         <div class="about-brand">
-          <img class="about-brand-lockup" src="assets/img/haoyou-logo-lockup.png" alt="好游快爆 · 一个懂玩家的游戏平台">
+          <img class="about-brand-lockup" src="assets/img/haoyou-logo-lockup.webp" alt="好游快爆 · 一个懂玩家的游戏平台">
         </div>
         <p class="about-links"><a href="#" data-action="aboutUs">关于我们</a><span>·</span><a href="#" data-action="contactUs">联系我们</a><span>·</span><a href="#" data-action="userAgreement">用户协议</a></p>
         <p class="about-copy">Copyright© 2009-2026 3839.com All Rights Reserved<br>厦门纯游互动科技有限公司 版权所有</p>

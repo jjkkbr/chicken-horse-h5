@@ -13,6 +13,21 @@
   --ink: #2E3136;
   --muted: #8A9098;
   --radius: 16px;
+  /* 分板块框套：粗墨线圆角框（参考活动模块那种黑框，和按钮的 3px 墨线同源）
+     线宽 / 颜色 / 圆角 / 倾斜 / 阴影都在这里，想回到 2px 粉线马克笔框改这一段即可 */
+  --card-bw: 4px;
+  --card-line: #2E3136;
+  --card-bg: #FDF8EF;    /* 米白卡面：比纯白更接近纸质活动页，配天蓝底不刺眼 */
+  --card-tilt: 0deg;
+  --card-radius: 26px 30px 24px 32px / 30px 24px 32px 26px;
+  --card-shadow: 0 3px 0 rgba(46, 49, 54, .10);
+}
+/* 站酷快乐体（OFL）：按项目用字裁剪成 86 KB，见 tools/build_font.py；改了文案要重跑 */
+@font-face {
+  font-family: "ZCOOL KuaiLe";
+  src: url("assets/fonts/ZCOOLKuaiLe-subset.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { background: #123240; }
@@ -34,45 +49,134 @@ button:disabled { cursor: not-allowed; }
 
 /* KV */
 .home-bg-clip { position: fixed; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; overflow: hidden; z-index: 0; pointer-events: none; }
-.home-bg { position: absolute; inset: 0; background: url("assets/img/kv-new.png") center 20% / cover no-repeat; filter: blur(18px) brightness(.82); transform: scale(1.06); }
+.home-bg { position: absolute; inset: 0; background: url("assets/img/kv-new.webp") center 20% / cover no-repeat; filter: blur(18px) brightness(.82); transform: scale(1.06); }
 .kv { position: sticky; top: 0; z-index: 0; height: 640px; overflow: hidden; }
 .kv-mask { position: absolute; inset: 0; z-index: 1; background: rgba(0, 0, 0, 0); pointer-events: none; }
 /* 规则 / 我的奖励：独立于头图的 sticky 层，层级高于内容层 */
-.kv-tools { position: sticky; top: 0; z-index: 3; height: 0; }
+/* 用 flex 纵向排列两个贴纸，间距统一，不再手算 top */
+/* margin-top 抵消 padding-top：height:0 的弹性盒子仍会被 padding 撑出 14px 流内高度，
+   那 14px 会把 .kv 往下顶，顶部露出一条灰带（模糊底），且滚动瞬间头图会跳 14px */
+.kv-tools { position: sticky; top: 0; z-index: 3; height: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 14px 10px 0 0; margin-top: -14px; transition: opacity .25s, transform .25s; }
+/* 滚过首屏后自动收起，避免白底贴纸压住正文 */
+body.kv-tools-away .kv-tools { opacity: 0; transform: translateY(-10px); pointer-events: none; }
 .kv-small { height: 260px; }
 .kv-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 20%; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
 .kv-logo { position: absolute; left: 50%; top: 24px; width: 78%; transform: translateX(-50%); z-index: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.3)); }
 .kv-small .kv-logo { width: 62%; }
 .kv-slogan { position: absolute; z-index: 1; left: 0; right: 0; top: 200px; text-align: center; color: #fff; font-size: 22px; font-weight: 800; text-shadow: 0 2px 0 #B81B56, 0 3px 8px rgba(0,0,0,.4); }
-.kv-rule, .kv-mine { position: absolute; z-index: 2; right: 0; padding: 4px 10px 4px 14px; background: rgba(0,0,0,.45); color: #fff; border-radius: 16px 0 0 16px; font-size: 13px; }
-.kv-rule { top: 16px; }
-.kv-mine { top: 52px; }
-.kv-count { position: absolute; z-index: 2; top: 88px; right: 0; padding: 4px 10px 4px 14px; background: rgba(0,0,0,.45); color: #fff; border-radius: 16px 0 0 16px; font-size: 13px; white-space: nowrap; }
+/* KV 右上角两个小钮：方案 1C 的「白底小钮」，脱离边线做成贴纸 */
+.kv-rule, .kv-mine {
+  padding: 6px 14px;
+  font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px; line-height: 1.2;
+  color: var(--ink);
+  background: rgba(255, 255, 255, .94);
+  border: 3px solid var(--ink);
+  border-radius: 12px 16px 11px 17px / 15px 11px 17px 12px;
+  box-shadow: 0 2px 6px rgba(0, 20, 30, .35);
+  transform: rotate(-1deg);
+}
+.kv-mine { transform: rotate(1.2deg); }
+.kv-count { padding: 4px 10px 4px 14px; background: rgba(0,0,0,.45); color: #fff; border-radius: 16px 0 0 16px; font-size: 13px; white-space: nowrap; margin-right: -10px; }
 .kv-count b { color: #C6EA2E; }
 
-/* 卡片 */
-.card { background: #fff; border-radius: var(--radius); margin: 12px; padding: 16px; box-shadow: 0 2px 10px rgba(0,168,216,.14); position: relative; z-index: 1; }
+/* 卡片：粗墨线圆角框 —— 米白卡面 + 4px 墨线（同按钮）+ 四角不等的大圆角，纯 CSS，文案改了也不崩 */
+.card {
+  background: var(--card-bg);
+  border: var(--card-bw) solid var(--card-line);
+  border-radius: var(--card-radius);
+  box-shadow: var(--card-shadow);
+  transform: rotate(var(--card-tilt));
+  margin: 12px;
+  padding: 15px;
+  position: relative;
+  z-index: 1;
+}
 /* 首页内容层：卡片浮在固定头图上方，缝隙透出头图 */
 .home-content { position: relative; z-index: 2; margin-top: -40px; background: transparent; }
-.card-title { font-size: 17px; margin-bottom: 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.card-title small { font-size: 12px; color: var(--muted); font-weight: normal; }
+/* 标题沿用按钮的手写体，副标题保留系统字，避免整块都是手写字影响扫读 */
+.card-title { font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 19px; font-weight: 400; margin-bottom: 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+/* 标题的荧光笔高亮：只铺在文字后面（.ttl 包住标题文字，右侧小字不沾色），
+   用伪元素做斜切的粗笔画，比 background 更像素描笔触；z-index 在 .ttl 内部，
+   不会钻到卡片底色之下 */
+.card-title .ttl { position: relative; z-index: 0; }
+.card-title .ttl::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: -4px; right: -5px;
+  top: 18%; bottom: 13%;
+  background: var(--lime);
+  border-radius: 2px 5px 3px 4px;
+  transform: skewX(-10deg) rotate(-.9deg);
+  opacity: .9;
+}
+.card-title small { font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; font-size: 12px; color: var(--muted); font-weight: normal; text-align: right; flex: 0 1 auto; }
 .card-title small b { color: var(--primary); }
-.reserve-card { display: flex; align-items: center; gap: 12px; margin-top: 0; background: linear-gradient(135deg, #EAF7FD, #CFEFFC); z-index: 2; }
+.reserve-card { display: flex; align-items: center; gap: 12px; margin-top: 0; background: linear-gradient(135deg, #FEFBF4, #FBF1DE); z-index: 2; }
+/* 预约主 CTA：文案固定，直接用设计切图（鸡头探头烘焙在图里，122 高 ≈ 46 按钮 + 61 鸡头 + 阴影边）
+   容器先按切图比例占位，切到「已预约」时卡片高度不跳 */
+.cta { flex: 0 0 auto; position: relative; width: clamp(88px, 26.5vw, 104px); aspect-ratio: 293 / 243; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: none; border: 0; }
+.cta img { display: block; width: 100%; height: auto; transition: transform .12s; }
+.cta:active:not(:disabled) img { transform: translate(2px, 2px); }
+.cta .cta-done { display: none; }
+/* 已预约态没有切图（图上写死了“立即预约”），退回 CSS 置灰按钮：
+   位置/尺寸照切图里的粉色本体量出来（左 2.7%、宽 91.8%、顶 50.2%、高 43.2%），
+   换状态只是「褪色 + 鸡头消失」，不会像换了个控件 */
+.cta.is-done img { display: none; }
+.cta.is-done .cta-done {
+  display: inline-flex; position: absolute; left: 2.7%; top: 50.2%;
+  width: 91.8%; height: 43.2%; min-height: 0; padding: 0;
+  font-size: 14px; border-width: 3px;
+  border-radius: 16px 22px 14px 24px / 22px 14px 24px 16px;
+  /* 卡片底色本来就是浅蓝，纯 #E6EFF3 + #B9C7D0 会糊成一片；
+     描边压深一档、补一个同方向的浅灰硬阴影，材质才和粉色那块对上 */
+  --btn-bg: #EFE5D2; --btn-fg: #8B7A5E; --btn-line: #C9B896;
+  box-shadow: 3px 3px 0 rgba(140, 118, 85, .20);
+}
 .reserve-info { flex: 1; }
 .reserve-info h2 { font-size: 18px; line-height: 1.35; }
-.reserve-info p { font-size: 12px; color: #35525E; }
+.reserve-info p { font-size: 12px; color: #6E6152; }
 .reserve-info b, .hl { color: var(--primary); font-weight: 700; }
 
 /* 按钮 */
-.btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; border-radius: 24px; font-weight: 700; min-height: 44px; transition: transform .1s; }
-.btn:active:not(:disabled) { transform: scale(.96); }
-.btn-main { background: linear-gradient(90deg, var(--primary-lt), var(--primary)); color: #fff; box-shadow: 0 3px 0 #B81B56; }
-.btn-main:disabled { background: #ccc; box-shadow: none; }
-.btn-ghost { border: 1.5px solid var(--primary); color: var(--primary); background: #fff; }
-.btn-lime { background: var(--lime); color: #2d4a00; }
-.btn-done { background: #E6EFF3; color: #93A6B0; }
-.btn-sm { padding: 4px 12px; min-height: 32px; font-size: 12px; }
-.btn-big { width: 100%; font-size: 18px; min-height: 52px; margin-bottom: 8px; }
+/* 按钮：方案 1C 底 —— 马克笔涂鸦底 + 3px 墨线 + 歪斜圆角 + 轻微倾斜 */
+/* 颜色/圆角/倾斜/阴影参数来自 D:\11.16\按钮_方案1C底\按钮切图说明.md，文案是活的，所以用 CSS 重建而不是贴图 */
+.btn {
+  --btn-bg: #fff;
+  --btn-fg: var(--ink);
+  --btn-line: var(--ink);
+  --btn-shadow: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 16px;
+  font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.2;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  border: 3px solid var(--btn-line);
+  border-radius: 16px 22px 14px 24px / 22px 14px 24px 16px;
+  box-shadow: var(--btn-shadow);
+  transform: rotate(-1deg);
+  transition: transform .12s, box-shadow .12s;
+}
+/* 相邻按钮交替反向倾斜，像手贴上去的 */
+.btn:nth-child(even) { transform: rotate(1.2deg); }
+.btn:active:not(:disabled) { transform: rotate(-1deg) translate(2px, 2px); box-shadow: none; }
+.btn:nth-child(even):active:not(:disabled) { transform: rotate(1.2deg) translate(2px, 2px); }
+.btn-main { --btn-bg: #F03078; --btn-fg: #fff; --btn-line: #2E3136; --btn-shadow: 4px 4px 0 rgba(46, 49, 54, .18); }
+.btn-ghost { --btn-bg: #fff; --btn-fg: var(--primary); --btn-line: var(--primary); }
+.btn-lime { --btn-bg: var(--lime); --btn-fg: #365400; --btn-line: #93A81D; }
+.btn-done,
+.btn:disabled { --btn-bg: #EFE5D2; --btn-fg: #8B7A5E; --btn-line: #C9B896; box-shadow: none; }
+/* 小钮：商品格 / 任务列表里宽度很紧，强制单行，字号压到 12px */
+.btn-sm { min-height: 30px; padding: 2px 8px; font-size: 12px; border-width: 2px; white-space: nowrap; border-radius: 12px 16px 11px 17px / 15px 11px 17px 12px; }
+.btn-big { width: 100%; min-height: 46px; padding: 8px 20px; font-size: 20px; }
 .btn-ghost.btn-big, .dig-card .btn-ghost { width: 100%; }
 .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 12px; }
 .row .btn { flex: 1; min-width: 0; padding: 8px 10px; font-size: 13px; }
@@ -101,14 +205,14 @@ button:disabled { cursor: not-allowed; }
 /* 从弹窗返回首页时，卡片定位后的高亮提示 */
 .dig-card.dig-flash { animation: digFlash 1.4s ease; }
 @keyframes digFlash {
-  0%, 100% { box-shadow: 0 2px 10px rgba(0, 168, 216, .14); }
+  0%, 100% { box-shadow: var(--card-shadow); }
   30% { box-shadow: 0 0 0 3px var(--primary-lt), 0 8px 24px rgba(240, 48, 120, .35); }
 }
 @media (prefers-reduced-motion: reduce) { .dig-card.dig-flash { animation: none; } }
 
 /* 任务 */
 .task-list { list-style: none; }
-.task-list li { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #D9EEF7; gap: 8px; }
+.task-list li { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #E7DFCF; gap: 8px; }
 .task-list li:last-child { border-bottom: none; }
 .task-list b { display: block; font-size: 14px; }
 .task-list span { font-size: 12px; color: var(--muted); }
@@ -116,9 +220,11 @@ button:disabled { cursor: not-allowed; }
 /* 商店 */
 .shop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .shop-item { text-align: center; }
-.shop-item .pic { aspect-ratio: 1; border-radius: 12px; background: linear-gradient(135deg, #D6F4FE, #E8F7C9); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.shop-item .pic { position: relative; aspect-ratio: 1; border-radius: 12px; background: linear-gradient(135deg, #D6F4FE, #E8F7C9); display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .shop-item .pic img { max-width: 86%; max-height: 86%; }
 .shop-item .icon { font-size: 40px; }
+/* 一次性商品角标：每个用户限兑 1 次 */
+.shop-item .tag-once { position: absolute; top: 5px; right: 5px; font-style: normal; font-size: 10px; line-height: 1; padding: 3px 5px; border-radius: 8px; background: rgba(255, 255, 255, .92); color: #FF4D79; font-weight: 700; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
 .shop-item p { font-size: 12px; margin: 4px 0; height: 36px; overflow: hidden; }
 .shop-item .btn { width: 100%; }
 
@@ -149,8 +255,11 @@ button:disabled { cursor: not-allowed; }
 .mate.empty .ava { background: #EFF6FA; color: #A9BEC9; border: 2px dashed #CFE0E8; }
 
 /* 坑王榜 */
+/* 奖励整块图：图内自带标题与留白，卡片内边距压到最小，避免双重缩进 */
+.card-reward { padding: 8px; }
+.rank-reward { display: block; width: 100%; height: auto; }
 .rank { list-style: none; }
-.rank li { display: flex; align-items: center; padding: 8px 4px; border-bottom: 1px solid #E7F4FA; }
+.rank li { display: flex; align-items: center; padding: 8px 4px; border-bottom: 1px solid #EDE5D5; }
 .rank li.me { background: #E1F5FD; border-radius: 8px; }
 .rank .no { width: 28px; height: 28px; border-radius: 50%; background: #E6EFF3; display: flex; align-items: center; justify-content: center; font-weight: 800; margin-right: 10px; flex: 0 0 auto; }
 .rank li:nth-child(1) .no { background: transparent; width: 34px; height: 34px; margin-right: 4px; }
@@ -179,7 +288,8 @@ button:disabled { cursor: not-allowed; }
 #screen-char > .btn-big { width: calc(100% - 24px); margin: 0 12px; }
 
 /* 画布 */
-.canvas-wrap { margin: 0 12px; border-radius: 14px; overflow: hidden; box-shadow: 0 3px 12px rgba(0,0,0,.15); background: #5BC8F0; }
+/* 画布：同样套框，但不倾斜 —— 旋转会让 canvas 重采样发虚 */
+.canvas-wrap { margin: 0 12px; border: var(--card-bw) solid var(--card-line); border-radius: 18px 22px 16px 24px / 22px 16px 24px 18px; overflow: hidden; box-shadow: var(--card-shadow); background: #5BC8F0; }
 .canvas-wrap canvas { display: block; width: 100%; height: auto; touch-action: none; }
 
 /* 道具栏 */
@@ -208,17 +318,29 @@ button:disabled { cursor: not-allowed; }
 
 .share-preview { position: relative; padding: 14px 16px 0; }
 .share-map-tag { display: inline-block; font-size: 12px; color: var(--primary); background: #E1F5FD; border-radius: 999px; padding: 3px 10px; margin-bottom: 8px; }
-.share-map { position: relative; background: #fff; border-radius: 16px; padding: 10px; box-shadow: 0 3px 10px rgba(0,0,0,.06); }
+/* 分享页地图预览：套框但不倾斜，避免 canvas 重采样 */
+.share-map { position: relative; background: var(--card-bg); border: var(--card-bw) solid var(--card-line); border-radius: var(--card-radius); padding: 10px; box-shadow: var(--card-shadow); }
 .share-map canvas { width: 100%; height: auto; aspect-ratio: 750 / 700; display: block; border-radius: 10px; background: #EAF7FD; }
 .share-map-tip { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 15px; font-weight: 800; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.55); pointer-events: none; }
 
-.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px 16px 0; }
-.share-btn { border-radius: 12px; padding: 12px 6px; color: #fff; text-align: center; line-height: 1.3; }
-.share-btn b { display: block; font-size: 15px; }
+.share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px 16px 0; }
+.share-btn {
+  padding: 10px 6px;
+  color: #fff; text-align: center; line-height: 1.25;
+  font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
+  border: 3px solid var(--ink);
+  border-radius: 16px 22px 14px 24px / 22px 14px 24px 16px;
+  box-shadow: 4px 4px 0 rgba(46, 49, 54, .18);
+  transform: rotate(-1deg);
+  transition: transform .12s, box-shadow .12s;
+}
+.share-btn:nth-child(even) { transform: rotate(1.2deg); }
+.share-btn b { display: block; font-size: 16px; font-weight: 400; }
 .share-btn span { font-size: 11px; opacity: .92; }
-.share-btn-main { background: linear-gradient(135deg, var(--primary-lt), var(--primary)); box-shadow: 0 3px 0 #B81B56; }
-.share-btn-dl { background: linear-gradient(135deg, var(--accent-lt), var(--accent)); box-shadow: 0 3px 0 var(--accent-dk); }
-.share-btn:active { transform: translateY(2px); box-shadow: none; }
+.share-btn-main { background: #F03078; }
+.share-btn-dl { background: #00A8D8; }
+.share-btn:active { transform: rotate(-1deg) translate(2px, 2px); box-shadow: none; }
+.share-btn:nth-child(even):active { transform: rotate(1.2deg) translate(2px, 2px); }
 
 .share-author { text-align: center; padding: 18px 20px 0; }
 .share-author .share-owner { font-size: 19px; font-weight: 800; color: #1F2A33; }
@@ -226,7 +348,7 @@ button:disabled { cursor: not-allowed; }
 .share-sub { color: var(--muted); font-size: 13px; margin: 6px 0; }
 .share-sub b { color: var(--primary); }
 
-.share-promo { text-align: center; margin: 16px 16px 0; padding: 16px; background: #fff; border-radius: 16px; box-shadow: 0 3px 10px rgba(0,0,0,.05); }
+.share-promo { text-align: center; margin: 16px 16px 0; padding: 16px; background: var(--card-bg); border: var(--card-bw) solid var(--card-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); transform: rotate(var(--card-tilt)); }
 .share-promo-title { font-size: 14px; font-weight: 800; color: #1F2A33; }
 .share-promo-sub { font-size: 12px; color: var(--muted); margin: 4px 0 14px; }
 .share-promo .btn { width: 100%; }
@@ -242,7 +364,8 @@ button:disabled { cursor: not-allowed; }
 /* 弹窗里的抽奖池 / 商店 */
 .dlg-sub { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
 
-.challenge-card { text-align: center; margin-top: -40px; }
+/* 卡片里有 canvas（结算插画），不倾斜以免重采样 */
+.challenge-card { --card-tilt: 0deg; text-align: center; margin-top: -40px; }
 .challenge-card h2 { font-size: 22px; margin: 4px 0; }
 .challenge-card h2 b { color: var(--primary); }
 .challenge-card canvas { width: 160px; height: 140px; }
@@ -254,8 +377,9 @@ button:disabled { cursor: not-allowed; }
 /* 弹窗 */
 .mask { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 50; display: flex; align-items: center; justify-content: center; padding: 20px; }
 .mask[hidden] { display: none; }
-.dialog { position: relative; background: #fff; border-radius: 20px; width: 100%; max-width: 380px; max-height: 86vh; overflow: auto; padding: 22px 18px 18px; text-align: center; animation: pop .22s ease; }
-.dialog.bottom { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); max-width: 480px; border-radius: 20px 20px 0 0; text-align: left; animation: up .22s ease; }
+/* 弹窗也套同一套框：居中弹窗四角歪斜；底部抽屉只留顶边一道粉线，避免贴屏幕两侧被切半 */
+.dialog { position: relative; background: var(--card-bg); border: var(--card-bw) solid var(--card-line); border-radius: 22px 26px 20px 28px / 26px 20px 28px 22px; width: 100%; max-width: 380px; max-height: 86vh; overflow: auto; padding: 22px 18px 18px; text-align: center; animation: pop .22s ease; }
+.dialog.bottom { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); max-width: 480px; border-width: var(--card-bw) 0 0; border-radius: 22px 26px 0 0 / 26px 20px 0 0; text-align: left; animation: up .22s ease; }
 @keyframes pop { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes up { from { transform: translate(-50%, 100%); } to { transform: translate(-50%, 0); } }
 .dialog h3 { font-size: 19px; margin-bottom: 10px; text-align: center; }
@@ -277,11 +401,24 @@ button:disabled { cursor: not-allowed; }
 .prize-big img { width: 120px; height: 120px; object-fit: contain; display: block; margin: 0 auto; }
 .rules { padding-left: 20px; }
 .rules li { margin-bottom: 8px; font-size: 13px; }
+
+/* 规则页：奖励中奖概率表 */
+.rules-sub { font-size: 14px; font-weight: 800; color: var(--ink); margin: 18px 0 8px; }
+.rate-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; border-radius: 12px; overflow: hidden; }
+.rate-table th { background: #DDF2C9; color: #3D5A2A; font-weight: 700; padding: 10px 8px; text-align: center; }
+.rate-table td { background: #FBF7EC; padding: 9px 8px; text-align: center; border-top: 1px solid #EFE6D6; }
+.rate-table th:first-child, .rate-table td:first-child { text-align: left; padding-left: 14px; }
+.rate-table td:last-child { color: var(--primary); font-weight: 700; }
+.rules-note { font-size: 11px; color: var(--muted); line-height: 1.65; margin-top: 10px; }
+
+/* 奖池里的「未中奖」格子弱化处理 */
+.prize.lose { background: #F1F4F6; }
+.prize.lose p { color: var(--muted); }
 .lv-list, .inv, .log { list-style: none; text-align: left; }
-.lv-list li { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px dashed #DCEBF3; }
+.lv-list li { display: flex; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px dashed #E4DBC9; }
 .lv-list li > div { flex: 1; }
 .lv-list span { display: block; font-size: 12px; }
-.inv li, .log li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #EFF6FA; font-size: 13px; }
+.inv li, .log li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #EFE7D7; font-size: 13px; }
 .plus { color: var(--ink); }
 .minus { color: var(--primary); }
 
@@ -295,7 +432,7 @@ button:disabled { cursor: not-allowed; }
 .demo-bar button { background: #444; color: #fff; padding: 6px 10px; border-radius: 6px; min-height: 32px; }
 
 /* 好游快爆底部品宣 */
-.brand-footer { background: linear-gradient(180deg, #EAF7FD 0%, #D9F1FC 100%); padding: 26px 20px 22px; margin: 24px 12px 0; border-radius: 16px; text-align: center; position: relative; z-index: 1; }
+.brand-footer { background: linear-gradient(180deg, #EAF7FD 0%, #D9F1FC 100%); padding: 26px 20px 22px; margin: 24px 12px 0; border: var(--card-bw) solid var(--card-line); border-radius: var(--card-radius); box-shadow: var(--card-shadow); transform: rotate(var(--card-tilt)); text-align: center; position: relative; z-index: 1; }
 .brand-logo-text { font-size: 20px; font-weight: 800; color: var(--primary); letter-spacing: 1px; margin-bottom: 10px; }
 .brand-slogan { font-size: 13px; color: #7E96A3; margin-bottom: 14px; }
 .brand-links { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 10px; font-size: 13px; }
@@ -306,13 +443,13 @@ button:disabled { cursor: not-allowed; }
 .brand-disclaimer { text-align: center; font-size: 11px; color: #8FA8B4; padding: 14px 16px 20px; line-height: 1.6; }
 
 /* 关于好游快爆 App：底部可展开信纸 */
-.about-card { background: #fff; border-radius: 18px; margin: 24px 12px 0; padding: 20px 16px 16px; box-shadow: 0 2px 12px rgba(0, 168, 216, .14); position: relative; z-index: 1; }
-.about-title { text-align: center; font-size: 18px; font-weight: 800; color: #24292E; margin-bottom: 14px; }
+.about-card { background: var(--card-bg); border: var(--card-bw) solid var(--card-line); border-radius: 24px 20px 26px 22px / 20px 26px 22px 24px; margin: 24px 12px 0; padding: 20px 16px 16px; box-shadow: var(--card-shadow); transform: rotate(var(--card-tilt)); position: relative; z-index: 1; }
+.about-title { text-align: center; font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 400; font-size: 20px; color: #24292E; margin-bottom: 14px; }
 .about-letter-wrap { position: relative; margin-bottom: 24px; }
 .about-letter {
   position: relative; overflow: hidden; max-height: 156px;
-  padding: 12px 14px 18px; border: 1px dashed #DCE4DC; border-radius: 8px;
-  background-color: #F7F9F7;
+  padding: 12px 14px 18px; border: 1px dashed #E4DECF; border-radius: 8px;
+  background-color: #FBF7EE;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='32'%3E%3Crect x='0' y='31' width='6' height='1' fill='%23DDE4DD'/%3E%3C/svg%3E");
   background-size: 11px 32px;
   color: #7F8D84; font-size: 14px; line-height: 32px;
@@ -320,14 +457,14 @@ button:disabled { cursor: not-allowed; }
 }
 .about-letter p { margin: 0; line-height: 32px; }
 .about-letter.open { max-height: 480px; }
-.about-letter::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(rgba(247, 249, 247, 0), #F7F9F7 78%); pointer-events: none; transition: opacity .25s; }
+.about-letter::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(rgba(251, 247, 238, 0), #FBF7EE 78%); pointer-events: none; transition: opacity .25s; }
 .about-letter.open::after { opacity: 0; }
 .about-to { color: #96A29A; font-weight: 700; }
 .about-from { text-align: right; color: #96A29A; }
 .about-link { color: #2FB55A; font-weight: 700; text-decoration: none; background: linear-gradient(transparent 62%, #DDF4E3 62%); }
 .about-stamp { position: absolute; top: 4px; right: 6px; width: 92px; height: 92px; color: #8FCBA0; opacity: 0; transform: rotate(-10deg); transition: opacity .3s; pointer-events: none; }
 .about-letter.open .about-stamp { opacity: .5; }
-.about-toggle { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); width: 42px; height: 26px; border-radius: 50%; background: #fff; color: #A6B3AA; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 5px rgba(40, 80, 60, .12); z-index: 2; }
+.about-toggle { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); width: 42px; height: 26px; border-radius: 50%; background: var(--card-bg); color: #A6B3AA; display: flex; align-items: center; justify-content: center; box-shadow: 0 1px 5px rgba(40, 80, 60, .12); z-index: 2; }
 .about-toggle svg { transition: transform .3s; }
 .about-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .about-features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 6px; margin: 6px 0 16px; }
@@ -339,7 +476,7 @@ button:disabled { cursor: not-allowed; }
 .about-cta { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 48px; border: 1px solid #35B65C; border-radius: 26px; color: #2FB55A; background: #fff; font-size: 16px; font-weight: 700; }
 .about-cta:active { transform: scale(.99); }
 .about-play { color: #2FB55A; flex: 0 0 auto; }
-.about-footer { background: #fff; border-radius: 18px; margin: 16px 12px 0; padding: 20px 16px 0; box-shadow: 0 2px 12px rgba(0, 168, 216, .14); text-align: center; position: relative; z-index: 1; overflow: hidden; }
+.about-footer { background: var(--card-bg); border: var(--card-bw) solid var(--card-line); border-radius: 20px 26px 22px 18px / 26px 18px 24px 22px; margin: 16px 12px 0; padding: 20px 16px 0; box-shadow: var(--card-shadow); transform: rotate(calc(var(--card-tilt) * -1)); text-align: center; position: relative; z-index: 1; overflow: hidden; }
 .about-brand { display: flex; justify-content: center; padding: 2px 0 6px; }
 .about-brand-lockup { width: 300px; max-width: 84%; height: auto; display: block; }
 .about-links { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 10px; font-size: 12px; }

@@ -20,23 +20,29 @@
   ];
 
   // 商店：pic 指定图片（走 CHM_ASSETS.skins 或直接路径），缺省用 icon
+  // once: true 表示一次性商品，每个用户限兑 1 次（stock 固定为 1，兑换后置灰「已兑换」）
+  // tag: 商品图右上角的角标文案（目前只有陷阱券用「一次性」，和限兑商品的角标同一套样式）
   const SHOP = [
-    { id: 'frame', name: '“坑王见习生”头像框', cost: 20, stock: 999, icon: '🖼️', pic: 'assets/img/frame.png' },
-    { id: 'redpanda', name: '超能浣熊换皮壁纸', cost: 30, stock: 200, skin: 'super_raccoon' },
-    { id: 'tangseng', name: '唐僧换皮壁纸', cost: 30, stock: 200, skin: 'tangxuanzang' },
-    { id: 'trap_cannon', name: '加农炮 · 一次性', cost: 10, stock: 999, pic: 'assets/props/icons/cannon.png', trapType: 'cannon' },
-    { id: 'trap_flame', name: '喷火器 · 一次性', cost: 10, stock: 999, pic: 'assets/props/icons/flame_fire.png', trapType: 'flame' },
-    { id: 'trap_beehive', name: '蜂巢 · 一次性', cost: 10, stock: 999, pic: 'assets/props/icons/beehive.png', trapType: 'beehive' },
+    { id: 'frame', name: '“坑王见习生”头像框', cost: 100, stock: 1, once: true, icon: '🖼️', pic: 'assets/img/frame.webp' },
+    { id: 'redpanda', name: '超能浣熊换皮壁纸', cost: 280, stock: 1, once: true, skin: 'super_raccoon' },
+    { id: 'tangseng', name: '唐僧换皮壁纸', cost: 450, stock: 1, once: true, skin: 'tangxuanzang' },
+    { id: 'trap_cannon', name: '加农炮', tag: '一次性', cost: 10, stock: 999, pic: 'assets/props/icons/cannon.png', trapType: 'cannon' },
+    { id: 'trap_flame', name: '喷火器', tag: '一次性', cost: 10, stock: 999, pic: 'assets/props/icons/flame_fire.png', trapType: 'flame' },
+    { id: 'trap_beehive', name: '蜂巢', tag: '一次性', cost: 10, stock: 999, pic: 'assets/props/icons/beehive.png', trapType: 'beehive' },
   ];
 
-  // 抽奖：weight 为相对概率，last=兜底；img 为素材图，缺省时退回 emoji
+  // 抽奖：weight 以 0.01% 为单位，总和 10000 即 100%；lose 表示未中奖（不进背包）
+  // 调整概率只改这里，规则页的概率表由 weight 自动算出来
   const PRIZES = [
-    { id: 'jd50', name: '50 元京东卡', weight: 1, icon: '💳', img: 'assets/img/prizes/jd50.png' },
-    { id: 'figure', name: '小鸡与小马周边玩偶', weight: 2, icon: '🧸', img: 'assets/img/prizes/figure.png' },
-    { id: 'jd20', name: '20 元京东卡', weight: 5, icon: '💳', img: 'assets/img/prizes/jd20.png' },
-    { id: 'gamepad', name: '游戏手柄', weight: 4, icon: '🎮', img: 'assets/img/prizes/gamepad.png' },
-    { id: 'pop', name: '爆米花 ×10', weight: 38, icon: '🍿', img: 'assets/img/prizes/popcorn.png', popcorn: 10 },
-    { id: 'skin', name: '斑马皮肤', weight: 50, icon: '🦓', img: 'assets/img/prizes/skin_zebra.png' },
+    { id: 'phone',   name: '华为折叠屏手机',    weight: 1,    icon: '📱', img: 'assets/img/prizes/phone.webp' },
+    { id: 'camera',  name: '一次性胶卷相机',    weight: 5,    icon: '📷', img: 'assets/img/prizes/film_camera.webp' },
+    { id: 'jd50',    name: '50 元京东卡',       weight: 50,   icon: '💳', img: 'assets/img/prizes/jd50.webp' },
+    { id: 'gamepad', name: '游戏手柄',          weight: 60,   icon: '🎮', img: 'assets/img/prizes/gamepad.webp' },
+    { id: 'figure',  name: '小鸡与小马周边玩偶', weight: 80,   icon: '🧸', img: 'assets/img/prizes/figure.webp' },
+    { id: 'jd20',    name: '20 元京东卡',       weight: 150,  icon: '💳', img: 'assets/img/prizes/jd20.webp' },
+    { id: 'skin',    name: '斑马皮肤',          weight: 2000, icon: '🦓', img: 'assets/img/prizes/skin_zebra.webp' },
+    { id: 'pop',     name: '爆米花 ×10',        weight: 4654, icon: '🍿', img: 'assets/img/prizes/popcorn.webp', popcorn: 10 },
+    { id: 'none',    name: '未中奖',            weight: 3000, icon: '🍃', img: 'assets/img/prizes/none.webp', lose: true },
   ];
 
   const MILESTONES = [
@@ -124,6 +130,9 @@
 
   const Store = {
     TASKS, SHOP, PRIZES, MILESTONES, TAUNTS,
+    // 奖池概率：weight 合计即 10000（0.01% 为单位），百分比由这里换算
+    prizeTotal: () => PRIZES.reduce((n, p) => n + p.weight, 0),
+    prizeRate: prize => prize.weight / Store.prizeTotal() * 100,
     get: () => s,
     save,
     reset() { localStorage.removeItem(KEY); load(); },
@@ -228,19 +237,21 @@
       const it = SHOP.find(x => x.id === itemId);
       if (!it) return { ok: false, msg: '商品不存在' };
       const left = it.stock - (s.shopBought[itemId] || 0);
-      if (left <= 0) return { ok: false, msg: it.restock ? '补仓中，晚点再来' : '已抢完' };
+      if (left <= 0) return { ok: false, msg: it.once ? '已兑换，该商品每人限兑 1 次' : (it.restock ? '补仓中，晚点再来' : '已抢完') };
       if (s.points < it.cost) return { ok: false, msg: `坑分不足，还差 ${it.cost - s.points} 分` };
+      // 角标进不了背包/流水，拼回名字里，记录仍然写着「加农炮 · 一次性」
+      const fullName = it.tag ? `${it.name} · ${it.tag}` : it.name;
       s.points -= it.cost;
-      s.pointsLog.unshift({ title: '兑换 ' + it.name, delta: -it.cost, time: Date.now() });
+      s.pointsLog.unshift({ title: '兑换 ' + fullName, delta: -it.cost, time: Date.now() });
       s.shopBought[itemId] = (s.shopBought[itemId] || 0) + 1;
-      s.inventory.unshift({ name: it.name, from: '兑换', time: Date.now() });
+      s.inventory.unshift({ name: fullName, from: '兑换', time: Date.now() });
       if (it.trapType) {
         if (!s.trapVouchers) s.trapVouchers = {};
         s.trapVouchers[it.trapType] = (s.trapVouchers[it.trapType] || 0) + 1;
       }
       if (it.popcorn) s.popcorn = (s.popcorn || 0) + it.popcorn;   // 爆米花入账，可用于兑换复活
       save();
-      return { ok: true, msg: '兑换成功：' + it.name };
+      return { ok: true, msg: '兑换成功：' + fullName };
     },
     // 创建新地图时取用一张一次性陷阱券，返回陷阱类型或 null
     takeTrapVoucher() {
@@ -284,7 +295,7 @@
       const total = PRIZES.reduce((n, p) => n + p.weight, 0);
       let r = (rand ? rand() : Math.random()) * total, prize = PRIZES[PRIZES.length - 1];
       for (const p of PRIZES) { if ((r -= p.weight) < 0) { prize = p; break; } }
-      s.inventory.unshift({ name: prize.name, from: '抽奖', time: Date.now() });
+      if (!prize.lose) s.inventory.unshift({ name: prize.name, from: '抽奖', time: Date.now() });   // 未中奖不入背包
       if (prize.popcorn) s.popcorn = (s.popcorn || 0) + prize.popcorn;   // 爆米花入账
       save();
       return { ok: true, prize };

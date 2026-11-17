@@ -209,15 +209,55 @@ test('商店：坑分不足 / 兑换一次性陷阱 / 扣分', () => {
   assert.strictEqual(S.takeTrapVoucher(), null);
   assert.strictEqual(S.exchange('trap_flame').ok, true);
   assert.strictEqual(S.get().points, 0);
+  // 「一次性」是角标（tag），不进 name；但背包/流水里要拼回去，记录才完整
+  const trap = S.SHOP.find(it => it.id === 'trap_flame');
+  assert.strictEqual(trap.name, '喷火器');
+  assert.strictEqual(trap.tag, '一次性');
+  assert.strictEqual(S.get().inventory[0].name, '喷火器 · 一次性');
+  assert.strictEqual(S.get().pointsLog[0].title, '兑换 喷火器 · 一次性');
   assert.ok(!S.exchange('trap_beehive').ok);
+});
+
+test('商店：头像框 / 换皮壁纸为一次性兑换，限兑 1 次', () => {
+  S.reset();
+  const shop = S.SHOP.filter(it => it.once);
+  assert.deepStrictEqual(shop.map(it => [it.id, it.cost]), [['frame', 100], ['redpanda', 280], ['tangseng', 450]]);
+  S.get().points = 2000; S.save();
+  assert.strictEqual(S.exchange('frame').ok, true);
+  assert.strictEqual(S.get().points, 1900);
+  const again = S.exchange('frame');
+  assert.ok(!again.ok);
+  assert.ok(/限兑/.test(again.msg), '二次兑换提示限兑：' + again.msg);
+  assert.strictEqual(S.stockLeft('frame'), 0);
+  assert.strictEqual(S.exchange('redpanda').ok, true);
+  assert.strictEqual(S.exchange('tangseng').ok, true);
+  assert.strictEqual(S.get().points, 2000 - 100 - 280 - 450);
+  // 一次性商品不受影响：陷阱券仍可重复兑换
+  assert.strictEqual(S.exchange('trap_cannon').ok, true);
+  assert.strictEqual(S.stockLeft('trap_cannon') > 0, true);
 });
 
 test('抽奖扣 10 分并按权重出奖', () => {
   S.reset(); S.reserve();
-  assert.strictEqual(S.draw(() => 0).prize.id, 'jd50');
-  assert.strictEqual(S.draw(() => 0.999).prize.id, 'skin');
+  assert.strictEqual(S.draw(() => 0).prize.id, 'phone');
+  assert.strictEqual(S.draw(() => 0.999).prize.id, 'none');
   assert.strictEqual(S.get().points, 0);
   assert.ok(!S.draw().ok);
+});
+
+test('奖池概率合计 100%，未中奖不入背包', () => {
+  const total = S.prizeTotal();
+  assert.strictEqual(total, 10000, '权重应以 0.01% 为单位，合计 10000');
+  const sum = S.PRIZES.reduce((n, p) => n + S.prizeRate(p), 0);
+  assert.ok(Math.abs(sum - 100) < 1e-9, '概率合计 ' + sum);
+  assert.strictEqual(S.prizeRate(S.PRIZES.find(p => p.id === 'phone')), 0.01);
+  assert.strictEqual(S.prizeRate(S.PRIZES.find(p => p.id === 'none')), 30);
+
+  S.reset(); S.reserve();
+  const r = S.draw(() => 0.999);
+  assert.ok(r.ok && r.prize.lose);
+  assert.strictEqual(S.get().inventory.length, 0, '未中奖不应进背包');
+  assert.strictEqual(S.get().points, 10, '未中奖也要扣 10 坑分');
 });
 
 test('组队满 3 人得 10 坑分', () => {
@@ -227,6 +267,18 @@ test('组队满 3 人得 10 坑分', () => {
   assert.strictEqual(S.friendJoin(), 10);
   assert.strictEqual(S.friendJoin(), 0);
   assert.strictEqual(S.get().team.members.length, 3);
+});
+
+test('2000 张种子地图 × 8 角色均可通关', () => {
+  const chars = Object.keys(A.chars);
+  for (let seed = 1; seed <= 2000; seed++) {
+    G.setMap(seed);
+    for (const id of chars) {
+      const g = new G.Game(null, { assets: A, charId: id, traps: [] });
+      assert.ok(bot(g), `种子 ${seed} / ${id} 未能通关`);
+    }
+  }
+  G.setMap(0);   // 恢复经典地图，避免影响后续用例
 });
 
 console.log(`\n${pass} tests passed`);
